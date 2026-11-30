@@ -1,0 +1,4 @@
+feature,iqr_outliers,zscore_gt_3
+age,0,0
+annual_income,2,0
+spending_score,0,0

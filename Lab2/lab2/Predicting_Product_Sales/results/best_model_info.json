@@ -1,0 +1,32 @@
+{
+  "best_model": "Linear Regression",
+  "selection_rule": "Lowest mean validation RMSE, including baseline",
+  "train_start": "2011-01-30",
+  "train_end": "2011-10-06",
+  "test_start": "2011-10-07",
+  "test_end": "2011-12-08",
+  "train_rows": 5000,
+  "test_rows": 1260,
+  "features": [
+    "StockCode",
+    "Date",
+    "PriceHistory",
+    "Lag1",
+    "Lag7",
+    "Mean7",
+    "Mean28"
+  ],
+  "metrics": {
+    "CV_RMSE": 156.4719423242847,
+    "Train_RMSE": 159.16145067823402,
+    "Seconds": 0.2320720000000165,
+    "BestParams": "{\"model__fit_intercept\": true}",
+    "MAE": 69.12818233817396,
+    "MSE": 48468.05718620553,
+    "RMSE": 220.1546210875564,
+    "R2": 0.07407270522340659
+  },
+  "evaluation_protocol": "Rolling one-day-ahead; actual sales from prior test days become available each day. Not fixed-origin multi-day forecasting.",
+  "prediction_policy": "Raw regression output; negative predictions retained for honest metrics and flagged in UI.",
+  "importance_note": "Permutation importance on training sample; descriptive, not causal."
+}

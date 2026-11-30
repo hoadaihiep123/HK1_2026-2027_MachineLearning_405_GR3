@@ -1,0 +1,249 @@
+\chapter{Phương pháp và triển khai}
+
+\section{Cơ sở lý thuyết ngắn gọn}
+
+\subsection{Mạng nơ-ron đa tầng (MLP)}
+
+MLP là mô hình gồm nhiều lớp neuron xếp chồng. Với lớp ẩn thứ $l$, đầu ra của neuron $j$ được tính như sau:
+
+\begin{equation}
+  z_j^{(l)} = \sum_{i} w_{ji}^{(l)} h_i^{(l-1)} + b_j^{(l)},
+  \qquad
+  h_j^{(l)} = \max\left(0, z_j^{(l)}\right),
+  \label{eq:mlp-hidden}
+\end{equation}
+
+\noindent trong đó $w_{ji}^{(l)}$ là trọng số, $b_j^{(l)}$ là bias và $\max(0,\cdot)$ là hàm kích hoạt ReLU. Lớp đầu ra của bài toán hồi quy dùng hàm tuyến tính:
+
+\begin{equation}
+  \hat{y} = \sum_{k} w_k^{(3)} h_k^{(2)} + b^{(3)}.
+  \label{eq:mlp-output}
+\end{equation}
+
+Hàm mất mát là sai số bình phương trung bình:
+
+\begin{equation}
+  \mathcal{L}_{\mathrm{MSE}} = \frac{1}{n}\sum_{i=1}^{n}\left(y_i-\hat{y}_i\right)^2.
+  \label{eq:mse}
+\end{equation}
+
+Trọng số được cập nhật bằng lan truyền ngược (backpropagation) và bộ tối ưu Adam \cite{kingma2015}. ReLU giúp mạng học các quan hệ phi tuyến và giảm hiện tượng gradient tiêu biến so với sigmoid. Về lý thuyết, MLP đủ lớn có thể xấp xỉ bất kỳ hàm liên tục nào trên một miền compact \cite{goodfellow2016}, nhưng trên dữ liệu nhỏ, mạng càng lớn càng dễ học nhiễu.
+
+\subsection{Hồi quy tuyến tính}
+
+Hồi quy tuyến tính giả định quan hệ giữa đầu vào và đầu ra có dạng:
+
+\begin{equation}
+  \hat{y} = \beta_0 + \sum_{j=1}^{13}\beta_j x_j.
+  \label{eq:linear}
+\end{equation}
+
+Các hệ số được ước lượng bằng phương pháp bình phương nhỏ nhất (OLS), tức là cực tiểu hóa $\sum_i(y_i-\hat{y}_i)^2$. Mô hình có ưu điểm nhanh, ổn định và dễ diễn giải, nhưng chỉ đúng khi quan hệ thực sự gần tuyến tính và các giả định về nhiễu được thỏa mãn. Với dữ liệu có tương tác và phi tuyến như giá nhà, mô hình tuyến tính thường \textbf{underfit}.
+
+\subsection{Cây quyết định hồi quy}
+
+Cây quyết định chia không gian đặc trưng bằng các lát cắt vuông góc với trục tọa độ. Tại mỗi nút, thuật toán chọn đặc trưng và ngưỡng sao cho tổng phương sai trong hai nút con giảm nhiều nhất:
+
+\begin{equation}
+  \Delta = \mathrm{Var}(\text{nút cha})
+  - \frac{n_L}{n}\mathrm{Var}(\text{nút trái})
+  - \frac{n_R}{n}\mathrm{Var}(\text{nút phải}).
+  \label{eq:tree-split}
+\end{equation}
+
+Giá trị dự đoán tại lá là trung bình của các quan sát trong lá. Cây không giới hạn độ sâu có thể đạt $R^2=1$ trên train nhưng phương sai rất cao: chỉ cần thay đổi một vài quan sát, cấu trúc cây có thể thay đổi mạnh. Đây là nguyên nhân điển hình của \textbf{overfitting}.
+
+\subsection{Rừng ngẫu nhiên}
+
+Random Forest \cite{breiman2001} xây dựng nhiều cây quyết định trên các bootstrap sample khác nhau. Tại mỗi lần chia, thuật toán chỉ xét một tập con ngẫu nhiên gồm $m$ đặc trưng (mặc định $m=\lfloor p/3\rfloor$ cho hồi quy, với $p=13$). Dự đoán cuối cùng là trung bình dự đoán của tất cả các cây:
+
+\begin{equation}
+  \hat{y}_{\mathrm{RF}} = \frac{1}{B}\sum_{b=1}^{B}\hat{y}^{(b)}.
+  \label{eq:rf}
+\end{equation}
+
+Việc lấy trung bình nhiều cây làm giảm phương sai mà gần như không tăng bias, nhờ đó Random Forest thường tổng quát hóa tốt hơn cây đơn lẻ. Mô hình cũng cung cấp độ quan trọng đặc trưng dựa trên mức giảm impurity trung bình.
+
+\section{Thiết lập và tham số}
+
+\subsection{Kiến trúc MLP}
+
+MLP được xây dựng theo kiến trúc $13 \rightarrow 32 \rightarrow 16 \rightarrow 1$, đúng theo yêu cầu của đề bài. Bảng~\ref{tab:mlp-arch} liệt kê số tham số của từng lớp; Hình~\ref{fig:mlp-arch} minh họa luồng dữ liệu.
+
+\begin{table}[H]
+\centering
+\caption{Kiến trúc MLP và số tham số từng lớp}
+\label{tab:mlp-arch}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Lớp} & \textbf{Cấu hình} & \textbf{Output shape} & \textbf{Số tham số}\\
+\midrule
+Input        & \texttt{Input(shape=(13,))}          & $(None,13)$ & 0\\
+Hidden 1     & \texttt{Dense(32, activation='relu')} & $(None,32)$ & $13\times32+32=448$\\
+Hidden 2     & \texttt{Dense(16, activation='relu')} & $(None,16)$ & $32\times16+16=528$\\
+Output       & \texttt{Dense(1)} --- tuyến tính      & $(None,1)$  & $16\times1+1=17$\\
+\midrule
+\textbf{Tổng} & & & \textbf{993}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.15cm]
+  \node[layer, fill=blue!8] (in) {Input\\[2pt]13 đặc trưng};
+  \node[layer, fill=green!8, right=of in] (h1) {Hidden 1\\[2pt]32 neuron\\ReLU};
+  \node[layer, fill=green!8, right=of h1] (h2) {Hidden 2\\[2pt]16 neuron\\ReLU};
+  \node[layer, fill=orange!10, right=of h2] (out) {Output\\[2pt]1 neuron\\tuyến tính};
+  \draw[arrow] (in) -- node[above,font=\scriptsize]{$W_1$} (h1);
+  \draw[arrow] (h1) -- node[above,font=\scriptsize]{$W_2$} (h2);
+  \draw[arrow] (h2) -- node[above,font=\scriptsize]{$W_3$} (out);
+  \node[below=0.18cm of in, note] {0 tham số};
+  \node[below=0.18cm of h1, note] {448 tham số};
+  \node[below=0.18cm of h2, note] {528 tham số};
+  \node[below=0.18cm of out, note] {17 tham số};
+\end{tikzpicture}
+\caption{Sơ đồ kiến trúc MLP $13 \rightarrow 32 \rightarrow 16 \rightarrow 1$ với tổng 993 tham số.}
+\label{fig:mlp-arch}
+\end{figure}
+
+\subsection{Siêu tham số và cấu hình huấn luyện}
+
+Bảng~\ref{tab:hyper} tóm tắt cấu hình huấn luyện. Các giá trị được giữ cố định cho cả thí nghiệm holdout và 5-fold CV để bảo đảm tính so sánh.
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình huấn luyện của MLP và các baseline}
+\label{tab:hyper}
+\small
+\begin{tabular}{@{}p{4.0cm}p{9.8cm}@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Giá trị}\\
+\midrule
+Optimizer & Adam, learning rate mặc định $10^{-3}$\\
+Hàm mất mát & Mean Squared Error (MSE)\\
+Chỉ số theo dõi & MSE và MAE\\
+Số epoch & 100\\
+Batch size & 32\\
+Dữ liệu validation & \texttt{(X\_test\_scaled, y\_test)} theo yêu cầu đề bài\\
+Seed & 42 (NumPy, TensorFlow, Keras)\\
+Khởi tạo trọng số & Glorot Uniform (mặc định của Keras)\\
+\midrule
+Linear Regression & Cấu hình mặc định của scikit-learn, không regularization\\
+Decision Tree & Không giới hạn độ sâu; \texttt{random\_state=42}\\
+Random Forest & 100 cây; \texttt{random\_state=42}; \texttt{n\_jobs=-1}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tổ chức mã nguồn}
+
+Dự án tách rõ trách nhiệm của từng module để dễ kiểm thử và tái sử dụng (Bảng~\ref{tab:modules}). Ngoài pipeline CLI, notebook \texttt{Practice\_Exercise\_4\_MLP\_House\_Prices.ipynb} chạy lại toàn bộ quy trình và lưu kết quả vào cùng thư mục \texttt{outputs/}.
+
+\begin{table}[H]
+\centering
+\caption{Các module chính trong package \texttt{src/}}
+\label{tab:modules}
+\small
+\begin{tabular}{@{}p{3.6cm}p{10.2cm}@{}}
+\toprule
+\textbf{Tệp} & \textbf{Vai trò}\\
+\midrule
+\texttt{config.py} & Đường dẫn, seed, siêu tham số, tên tệp đầu ra\\
+\texttt{data\_loader.py} & Tải dữ liệu bốn tầng, chia 80/20, chuẩn hóa\\
+\texttt{models.py} & MLP $13$--$32$--$16$--$1$ và ba baseline\\
+\texttt{evaluation.py} & Tính MSE, RMSE, MAE, $R^2$\\
+\texttt{run\_logger.py} & Ghi log JSONL cho từng lần huấn luyện\\
+\texttt{train.py} & Điều phối huấn luyện, đánh giá, lưu mô hình/hình/bảng\\
+\texttt{report\_figures.py} & Sinh hình EDA và hình chẩn đoán cho báo cáo\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Quá trình huấn luyện}
+
+Quy trình huấn luyện gồm sáu bước: (i) tải dữ liệu từ cache; (ii) chia train/test 80/20; (iii) fit \texttt{StandardScaler} trên train và transform test; (iv) dựng MLP và ba baseline; (v) huấn luyện, dự đoán và tính bốn chỉ số; (vi) lưu mô hình, hình, bảng và log. Với MLP, lịch sử loss/MAE theo từng epoch được ghi vào \texttt{outputs/logs/mlp\_training\_history.csv}; với cả bốn mô hình, mỗi lần chạy được ghi thành một dòng JSONL trong \texttt{outputs/logs/runs.jsonl}.
+
+Thời gian huấn luyện trên CPU (không tính thời gian tải dữ liệu) được ghi nhận như sau: MLP khoảng 9.23 giây; Linear Regression 0.008 giây; Decision Tree 0.007 giây; Random Forest 0.084 giây. MLP tốn thời gian nhất do phải lan truyền ngược qua 100 epoch, nhưng mức dưới 10 giây vẫn rất phù hợp cho thí nghiệm lặp lại.
+
+Hình~\ref{fig:learning} trình bày learning curves của MLP. Loss giảm rất nhanh trong 15--20 epoch đầu: MSE train từ 608.47 xuống dưới 20, MSE validation từ 521.67 xuống khoảng 15. Sau đó tốc độ cải thiện chậm dần; đến epoch 100, MSE train là 9.73 và MSE validation là 12.62, MAE tương ứng 2.24 và 2.45. Hai đường không phân kỳ, khoảng cách train--validation chỉ khoảng 2.9 đơn vị MSE, cho thấy mô hình chưa overfit nghiêm trọng. Tuy nhiên, loss validation vẫn còn giảm ở epoch cuối, nghĩa là mô hình \textbf{chưa hội tụ hoàn toàn}; tăng số epoch hoặc dùng learning-rate schedule có thể cải thiện thêm.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig01_learning_curves.png}
+\caption{Learning curves của MLP theo MSE và MAE trên train và validation. Nguồn: \texttt{outputs/figures/fig01\_learning\_curves.png}.}
+\label{fig:learning}
+\end{figure}
+
+\section{Kết quả từng phương pháp}
+
+\subsection{MLP}
+
+Bảng~\ref{tab:mlp-result} tổng hợp kết quả của MLP trên tập test. Mô hình đạt $R^2=0.8280$, tức là giải thích được 82.80\% phương sai của giá nhà; RMSE 3.552 nghìn USD và MAE 2.453 nghìn USD. So với train, $R^2$ giảm từ 0.8888 xuống 0.8280, chênh lệch 0.0609 --- mức giảm nhỏ, chưa phải overfitting nghiêm trọng.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả MLP trên tập test (102 mẫu)}
+\label{tab:mlp-result}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Chỉ số} & \textbf{Giá trị}\\
+\midrule
+MSE & 12.6169\\
+RMSE & 3.5520\\
+MAE & 2.4526\\
+$R^2$ test & 0.8280\\
+$R^2$ train & 0.8888\\
+Chênh lệch $R^2$ train -- test & 0.0609\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hình~\ref{fig:mlp-scatter} biểu diễn Actual vs Predicted. Phần lớn điểm bám sát đường $y=x$ trong khoảng 10--35 nghìn USD. Ở vùng giá cao (45--50), mô hình dự đoán thấp hơn thực tế rõ rệt: có quan sát 50 nghìn USD chỉ được dự đoán khoảng 27.5 nghìn USD. Ở vùng giá thấp, mô hình lại có xu hướng dự đoán cao hơn. Đây là hiện tượng \textbf{co về phía trung bình} điển hình của hồi quy MSE trên dữ liệu nhỏ và có biến mục tiêu bị chặn trần.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.64\textwidth]{fig02_actual_vs_predicted.png}
+\caption{Actual vs Predicted của MLP trên tập test ($R^2=0.8280$). Nguồn: \texttt{outputs/figures/fig02\_actual\_vs\_predicted.png}.}
+\label{fig:mlp-scatter}
+\end{figure}
+
+Hình~\ref{fig:residual} phân tích phần dư của MLP. Phần dư trung bình là 0.045, trung vị $-0.058$, độ lệch chuẩn 3.552; giá trị nhỏ nhất $-6.91$ và lớn nhất $22.39$. Có 5/102 mẫu có sai số tuyệt đối lớn hơn 5 nghìn USD và chỉ 1/102 mẫu vượt 10 nghìn USD. Phần dư không có xu hướng rõ ràng theo giá dự đoán, nhưng phân phối có đuôi phải dài do quan sát 50 nghìn USD bị dự đoán thấp. Điều này cho thấy mô hình phù hợp với phần lớn dữ liệu nhưng còn yếu ở vùng giá cao cấp.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig08_residuals.png}
+\caption{Phần dư của MLP theo giá dự đoán và phân phối phần dư. Nguồn: \texttt{outputs/figures/fig08\_residuals.png}.}
+\label{fig:residual}
+\end{figure}
+
+\noindent\textbf{Nhận xét.} MLP đạt mức ``good fit'': sai số trung bình khoảng 2.45 nghìn USD, không overfit rõ rệt, nhưng chưa tối ưu ở vùng giá cao và vẫn còn dư địa giảm loss nếu huấn luyện lâu hơn hoặc tinh chỉnh kiến trúc.
+
+\subsection{Linear Regression}
+
+Linear Regression đạt MSE 24.2911, RMSE 4.9286, MAE 3.1891 và $R^2=0.6688$ trên test. Trên train, $R^2=0.7509$; cả hai đều thấp hơn MLP khoảng 0.16--0.22. Đây là dấu hiệu \textbf{underfitting}: mô hình không đủ linh hoạt để biểu diễn quan hệ phi tuyến giữa 13 đặc trưng và giá nhà.
+
+Các hệ số lớn nhất trên dữ liệu đã chuẩn hóa là \texttt{LSTAT} $-3.612$, \texttt{RM} $+3.145$, \texttt{DIS} $-3.082$, \texttt{RAD} $+2.251$ và \texttt{PTRATIO} $-2.038$; intercept là 22.7965. Dấu của \texttt{RAD} dương trong khi tương quan đơn biến với \texttt{MEDV} là âm ($r=-0.382$) --- minh họa rõ tác động của đa cộng tuyến: khi \texttt{TAX} và các biến liên quan đã có trong mô hình, hệ số của \texttt{RAD} bị đảo dấu và khó diễn giải. Vì vậy, dù là baseline nhanh và minh bạch, Linear Regression không phù hợp để làm mô hình dự báo chính trong bài toán này.
+
+\subsection{Decision Tree}
+
+Cây quyết định không giới hạn độ sâu học được một cây có độ sâu 19 và 382 lá. Trên train, mô hình đạt $R^2=1.0000$ --- gần như ghi nhớ toàn bộ dữ liệu huấn luyện. Trên test, $R^2$ chỉ còn 0.7571; MSE 17.8156, RMSE 4.2209, MAE 2.7245. Chênh lệch $R^2$ train--test lên tới 0.2429, mức cao nhất trong bốn mô hình, là bằng chứng rõ ràng của \textbf{overfitting}.
+
+Kết quả 5-fold CV còn cho thấy cây đơn lẻ rất bất ổn: $R^2$ trung bình 0.7003 với độ lệch chuẩn 0.0977, dao động từ 0.5619 đến 0.7977 giữa các fold. Nguyên nhân là cây chỉ dựa trên một chuỗi quyết định; chỉ cần thay đổi một vài quan sát, cấu trúc cây và dự đoán có thể thay đổi mạnh. Để sử dụng cây hiệu quả, cần giới hạn \texttt{max\_depth}, tăng \texttt{min\_samples\_leaf} hoặc cắt tỉa bằng \texttt{ccp\_alpha}.
+
+\subsection{Random Forest}
+
+Random Forest gồm 100 cây, độ sâu tối đa 22, đạt kết quả tốt nhất trên test: MSE 7.8900, RMSE 2.8089, MAE 2.0381 và $R^2=0.8924$. Trên train, $R^2=0.9774$; chênh lệch train--test là 0.0850, lớn hơn MLP một chút nhưng vẫn thấp hơn nhiều so với cây đơn lẻ. Nhờ lấy trung bình nhiều cây, mô hình giảm được phương sai mà vẫn giữ khả năng học phi tuyến.
+
+Hình~\ref{fig:importance} trình bày độ quan trọng đặc trưng của Random Forest. Hai biến đóng góp lớn nhất là \texttt{RM} (0.504) và \texttt{LSTAT} (0.310), cộng lại chiếm 81.4\% tổng độ quan trọng. Các biến còn lại đóng góp nhỏ hơn nhiều: \texttt{DIS} 0.060, \texttt{CRIM} 0.038, \texttt{PTRATIO} 0.016, \texttt{TAX} 0.016, \texttt{NOX} 0.015. Kết quả này nhất quán với phân tích tương quan ở Chương 2 và cho thấy mô hình chủ yếu dựa vào số phòng và tỷ lệ dân số thu nhập thấp để định giá.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{fig07_feature_importance.png}
+\caption{Độ quan trọng đặc trưng của Random Forest (mức giảm impurity trung bình). Nguồn: \texttt{outputs/figures/fig07\_feature\_importance.png}.}
+\label{fig:importance}
+\end{figure}
+
+\noindent\textbf{Nhận xét.} Random Forest là mô hình cân bằng nhất: sai số thấp nhất, $R^2$ cao nhất, ổn định qua các fold và vẫn giữ được khả năng diễn giải ở mức độ đặc trưng. Đây là lựa chọn phù hợp nhất cho bài toán với dữ liệu nhỏ, nhiều tương tác và có ngoại lệ như Boston Housing.

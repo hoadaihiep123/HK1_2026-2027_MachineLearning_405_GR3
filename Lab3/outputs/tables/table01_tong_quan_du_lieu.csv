@@ -1,0 +1,13 @@
+metric,value
+n_rows,200.0
+n_cols,5.0
+n_missing,0.0
+n_duplicate_rows,0.0
+gender_female,112.0
+gender_male,88.0
+age_min,18.0
+age_max,70.0
+income_min_k$,15.0
+income_max_k$,137.0
+spending_min,1.0
+spending_max,99.0

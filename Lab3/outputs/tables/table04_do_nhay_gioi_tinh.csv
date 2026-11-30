@@ -1,0 +1,5 @@
+feature_set,k,silhouette,davies_bouldin,calinski_harabasz,ari_vs_without_gender
+without_gender,3,0.3578,1.0503,101.6949,
+with_gender,3,0.2595,1.3574,66.7728,0.32
+without_gender,5,0.4166,0.8746,125.1009,
+with_gender,5,0.3041,1.1672,68.9646,0.685

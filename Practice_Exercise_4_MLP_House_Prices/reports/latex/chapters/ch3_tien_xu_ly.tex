@@ -1,0 +1,50 @@
+\chapter{Tiền xử lý và chuẩn bị dữ liệu}
+
+\section{Làm sạch và biến đổi dữ liệu}
+
+\subsection{Kiểm tra chất lượng dữ liệu}
+
+Bộ dữ liệu gốc không có giá trị thiếu (\texttt{NaN}) và không có dòng trùng lặp. Vì vậy bước làm sạch không cần loại bỏ hay nội suy quan sát nào. Các ngoại lệ vẫn được giữ nguyên vì hai lý do: thứ nhất, chúng có thể phản ánh giao dịch thật trên thị trường; thứ hai, loại bỏ ngoại lệ một cách tùy ý sẽ làm mất tính đại diện và khiến kết quả khó so sánh với các nghiên cứu sử dụng cùng bộ dữ liệu. Thay vào đó, báo cáo xử lý ngoại lệ bằng cách chuẩn hóa và đánh giá bằng nhiều chỉ số khác nhau, trong đó MAE ít nhạy với ngoại lệ hơn MSE.
+
+\subsection{Chuẩn hóa đặc trưng}
+
+Các đặc trưng có thang đo rất khác nhau: \texttt{TAX} nhận giá trị hàng trăm, \texttt{RM} khoảng 3--9, trong khi \texttt{NOX} chỉ khoảng 0.4--0.9. Với MLP, sự chênh lệch này làm mặt mất mát bị kéo giãn theo các hướng khác nhau, khiến gradient descent dao động và hội tụ chậm. Do đó, mỗi đặc trưng được chuẩn hóa theo công thức z-score:
+
+\begin{equation}
+  z_{ij} = \frac{x_{ij} - \mu_j}{\sigma_j},
+  \label{eq:scaler}
+\end{equation}
+
+\noindent trong đó $\mu_j$ và $\sigma_j$ lần lượt là trung bình và độ lệch chuẩn của đặc trưng thứ $j$ \textbf{trên tập train}. Sau biến đổi, mỗi đặc trưng có trung bình xấp xỉ 0 và độ lệch chuẩn xấp xỉ 1. Kiểm tra trên tập train cho thấy giá trị tuyệt đối lớn nhất của trung bình là $8.52\times10^{-16}$ và độ lệch chuẩn trung bình đúng bằng 1.0000 --- sai số chỉ là sai số dấu phẩy động.
+
+Cần nhấn mạnh rằng chuẩn hóa không làm thay đổi phân phối hay quan hệ giữa các biến; nó chỉ đổi đơn vị đo. Với cây quyết định và Random Forest, chuẩn hóa không cần thiết vì các mô hình này chỉ so sánh ngưỡng. Tuy nhiên, cả bốn mô hình vẫn được huấn luyện trên cùng dữ liệu đã chuẩn hóa để bảo đảm tính công bằng và để cùng một pipeline có thể tái sử dụng.
+
+\section{Chia tập dữ liệu}
+
+Dữ liệu được chia thành hai tập rời nhau bằng \texttt{train\_test\_split} với \texttt{test\_size=0.2} và \texttt{random\_state=42}:
+
+\begin{itemize}[leftmargin=1.2cm,itemsep=2pt]
+  \item \textbf{Tập train:} 404 mẫu (80\%), dùng để ước lượng tham số và fit scaler.
+  \item \textbf{Tập test:} 102 mẫu (20\%), chỉ dùng để đánh giá cuối cùng.
+\end{itemize}
+
+Vì đây là bài toán hồi quy, không có khái niệm phân tầng theo lớp như phân loại; việc chia ngẫu nhiên với seed cố định là phù hợp. Tuy nhiên, với chỉ 102 mẫu test, một lần chia có thể cho kết quả may mắn hoặc bất lợi. Để giảm phụ thuộc vào một lần chia, báo cáo bổ sung \textbf{5-fold cross-validation} trên toàn bộ 506 mẫu: mỗi lần giữ khoảng 101--102 mẫu làm fold validation và dùng 404--405 mẫu còn lại để huấn luyện. Kết quả CV được trình bày ở Chương 5.
+
+\section{Xây dựng đặc trưng}
+
+Trong pipeline chính, báo cáo giữ nguyên 13 đặc trưng gốc, không tạo thêm đặc trưng mới. Quyết định này xuất phát từ ba lý do. Thứ nhất, mục tiêu của bài thực hành là so sánh \emph{bản thân các mô hình} trên cùng một biểu diễn dữ liệu; thêm đặc trưng thủ công sẽ làm mờ khác biệt giữa MLP và các baseline. Thứ hai, dữ liệu chỉ có 506 mẫu, nên tăng số chiều có thể làm tăng nguy cơ overfitting, đặc biệt với MLP. Thứ ba, mọi phép biến đổi đặc trưng đều phải được fit chỉ trên tập train; nếu thực hiện tùy tiện trên toàn bộ dữ liệu trước khi chia tập, thông tin từ test sẽ rò rỉ vào quá trình huấn luyện.
+
+Mặc dù không đưa vào mô hình, một số đặc trưng tiềm năng đã được xem xét: $\log(1+\texttt{CRIM})$ để giảm độ lệch phải của tỷ lệ tội phạm; $\texttt{RM}^2$ để biểu diễn hiệu ứng phi tuyến của số phòng; $\texttt{LSTAT}\times\texttt{RM}$ để biểu diễn tương tác giữa thu nhập và diện tích; và $\log(\texttt{MEDV})$ để xử lý phân phối lệch phải của biến mục tiêu. Các biến đổi này được đề xuất ở phần hướng cải thiện thay vì đưa vào kết quả chính, nhằm giữ cho phép so sánh với đề bài được trong sáng.
+
+\section{Biện pháp tránh rò rỉ dữ liệu}
+
+Rò rỉ dữ liệu là lỗi nghiêm trọng trong học máy: mô hình vô tình ``nhìn thấy'' thông tin của tập test trong quá trình huấn luyện, khiến điểm đánh giá bị lạc quan giả tạo. Dự án áp dụng bốn biện pháp:
+
+\begin{enumerate}[leftmargin=1.2cm,itemsep=2pt]
+  \item \textbf{Fit scaler chỉ trên train.} \texttt{StandardScaler} được fit bằng \texttt{fit\_transform} trên \texttt{X\_train}, sau đó chỉ \texttt{transform} trên \texttt{X\_test}. Trung bình và độ lệch chuẩn của test không tham gia vào quá trình tính toán.
+  \item \textbf{Fit lại scaler trong từng fold CV.} Với mỗi fold, scaler được fit trên phần train của fold đó rồi mới transform phần validation. Không dùng scaler của toàn bộ dữ liệu hay của fold khác.
+  \item \textbf{Không dùng test để chọn mô hình.} Các siêu tham số và kiến trúc được cố định trước; test chỉ được dùng để báo cáo kết quả cuối cùng. Không có bước tìm kiếm siêu tham số trên test.
+  \item \textbf{Seed cố định và kiểm tra tính rời nhau.} \texttt{random\_state=42} được dùng thống nhất cho chia tập, KFold, MLP và các mô hình có yếu tố ngẫu nhiên. \texttt{train\_test\_split} bảo đảm không có quan sát nào xuất hiện đồng thời ở train và test.
+\end{enumerate}
+
+\noindent\textbf{Một điểm cần lưu ý.} Theo đúng yêu cầu của đề bài, MLP dùng \texttt{validation\_data=(X\_test\_scaled, y\_test)} trong quá trình huấn luyện. Về mặt phương pháp, điều này khiến tập test tham gia vào việc theo dõi quá trình học, nên kết quả test không còn hoàn toàn ``chưa từng thấy''. Tuy nhiên, mô hình không dùng \texttt{EarlyStopping} và không chọn epoch theo validation, nên trọng số cuối cùng vẫn là kết quả sau 100 epoch huấn luyện; tác động lên điểm số là hạn chế nhưng vẫn cần được ghi nhận như một hạn chế của thiết kế thí nghiệm. Trong thực tế, nên tách thêm một tập validation riêng từ train và chỉ dùng test một lần duy nhất.

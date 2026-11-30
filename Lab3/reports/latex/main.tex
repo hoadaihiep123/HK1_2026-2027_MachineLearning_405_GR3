@@ -1,0 +1,171 @@
+% =====================================================================
+% BÁO CÁO LAB 3 — Phân khúc khách hàng & Phân đoạn ảnh bằng K-Means
+% Biên dịch bằng XeLaTeX (MiKTeX):
+%   xelatex -interaction=nonstopmode -halt-on-error --enable-installer main.tex
+%   (chạy 2 lần để có mục lục / danh mục hình, bảng)
+% Quy cách trình bày: Times New Roman 12pt, giãn dòng 1.5, lề trên 3.0cm,
+% dưới 2.5cm, trái 3.5cm, phải 2.0cm, số trang căn giữa phía dưới.
+% =====================================================================
+\documentclass[12pt,a4paper]{report}
+
+\usepackage{geometry}
+\geometry{top=3.0cm,bottom=2.5cm,left=3.5cm,right=2.0cm}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+
+\usepackage[vietnamese]{babel}
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{graphicx}
+\graphicspath{{../../outputs/figures/}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+
+\usepackage{amsmath}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,
+        columns=fullflexible,keepspaces=true,tabsize=4}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% --- Tiêu đề chương căn giữa ---
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\centering\bfseries}{CHƯƠNG \thechapter}{12pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{0pt}{12pt}
+
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black]{hyperref}
+\setcounter{tocdepth}{1}
+
+% Ảnh: chèn theo tên file trong outputs/figures, giữ tỉ lệ, không tràn trang
+\newcommand{\hinh}[3]{%
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\textwidth,height=0.58\textheight,keepaspectratio]{#1}
+\caption{#2}\label{#3}
+\end{figure}}
+
+\begin{document}
+
+% ============================ BÌA NGOÀI ============================
+\begin{titlepage}
+\begin{center}
+{\large\bfseries TRƯỜNG ĐẠI HỌC \dots\dots\dots\dots\dots\dots\dots}\\[4pt]
+{\large\bfseries KHOA \dots\dots\dots\dots\dots\dots\dots\dots}\\[40pt]
+
+{\Large\bfseries BÁO CÁO BÀI TẬP THỰC HÀNH}\\[6pt]
+{\Large\bfseries MÔN HỌC: MÁY HỌC (MACHINE LEARNING)}\\[18pt]
+{\LARGE\bfseries LAB 3: PHÂN KHÚC KHÁCH HÀNG VÀ\\[6pt]
+PHÂN ĐOẠN ẢNH BẰNG K-MEANS}\\[42pt]
+
+\begin{tabular}{ll}
+\textbf{Giảng viên hướng dẫn:} & \dots\dots\dots\dots\dots\dots\dots\dots\dots\\[6pt]
+\textbf{Nhóm thực hiện:} & Nhóm \dots\dots (TV1 -- TV7)\\[6pt]
+\textbf{Lớp:} & \dots\dots\dots\dots\dots\dots\dots\dots\dots\\
+\end{tabular}\\[42pt]
+
+{\large HA NỘI -- 2026}
+\end{center}
+\end{titlepage}
+
+% ============================ BÌA TRONG ============================
+\begin{titlepage}
+\begin{center}
+{\large\bfseries TRƯỜNG ĐẠI HỌC \dots\dots\dots\dots\dots\dots\dots}\\[4pt]
+{\large\bfseries KHOA \dots\dots\dots\dots\dots\dots\dots\dots}\\[30pt]
+
+{\LARGE\bfseries BÁO CÁO LAB 3}\\[10pt]
+{\large PHÂN KHÚC KHÁCH HÀNG \& PHÂN ĐOẠN ẢNH BẰNG K-MEANS}\\[24pt]
+
+\begin{tabular}{ll}
+\textbf{Môn học:} & Machine Learning --- Lab 3 (Clustering)\\[4pt]
+\textbf{Nguồn đề:} & \texttt{ML\_Chapter3\_new.pdf}, trang 30--31\\
+ & (Practice Exercise 3 và additional)\\[4pt]
+\textbf{Dataset:} & Mall Customers (Kaggle) --- $200 \times 5$\\[4pt]
+\textbf{Thuật toán:} & K-Means, Hierarchical, DBSCAN, K-Medoids,\\
+ & K-Means tự cài cho phân đoạn ảnh\\
+\end{tabular}\\[30pt]
+
+\begin{tabular}{|c|l|l|}
+\hline
+\textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV}\\ \hline
+1 & \dots\dots\dots\dots\dots\dots\dots\dots & \dots\dots\\ \hline
+2 & \dots\dots\dots\dots\dots\dots\dots\dots & \dots\dots\\ \hline
+3 & \dots\dots\dots\dots\dots\dots\dots\dots & \dots\dots\\ \hline
+4 & \dots\dots\dots\dots\dots\dots\dots\dots & \dots\dots\\ \hline
+5 & \dots\dots\dots\dots\dots\dots\dots\dots & \dots\dots\\ \hline
+6 & \dots\dots\dots\dots\dots\dots\dots\dots & \dots\dots\\ \hline
+7 & \dots\dots\dots\dots\dots\dots\dots\dots & \dots\dots\\ \hline
+\end{tabular}\\[30pt]
+
+{\large HA NỘI -- 2026}
+\end{center}
+\end{titlepage}
+
+% ============ PHẦN ĐẦU: ĐÁNH SỐ LA MÃ (i, ii, iii, ...) ============
+\pagenumbering{roman}
+
+\chapter*{Lời cam đoan}
+\addcontentsline{toc}{chapter}{Lời cam đoan}
+Nhóm chúng em xin cam đoan báo cáo ``Lab 3: Phân khúc khách hàng và phân đoạn
+ảnh bằng K-Means'' là sản phẩm do nhóm tự thực hiện. Mọi số liệu được sinh tự
+động từ kết quả dự án (\texttt{outputs/}), mỗi lần chạy mô hình đều được ghi
+nhật ký với \texttt{random\_state = 42}; các trích dẫn thuộc về nguồn trong
+phần Tài liệu tham khảo.
+
+\clearpage
+\tableofcontents
+
+% ============ PHẦN NỘI DUNG CHÍNH: ĐÁNH SỐ Ả RẬP TỪ 1 ============
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/ch01_gioi_thieu}
+\input{chapters/ch02_du_lieu}
+\input{chapters/ch03_tien_xu_ly}
+\input{chapters/ch04_phuong_phap}
+\input{chapters/ch05_danh_gia}
+\input{chapters/ch07_ket_luan}
+
+% ======================= TÀI LIỆU THAM KHẢO =======================
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+
+\bibitem{debaigiang} Bài giảng \emph{ML\_Chapter3\_new.pdf}, trang 30--31 --- Practice
+Exercise 3 và Practice Exercise 3 (additional).
+
+\bibitem{kaggle} Kaggle --- \emph{Mall Customer Segmentation Data}.
+\url{https://www.kaggle.com/datasets/vjchoudhary7/customer-segmentation-tutorial-in-python}
+
+\bibitem{sklearn} scikit-learn --- \emph{Clustering} (\texttt{KMeans},
+\texttt{AgglomerativeClustering}, \texttt{DBSCAN}, \texttt{silhouette\_score}).
+\url{https://scikit-learn.org/stable/modules/clustering.html}
+
+\bibitem{sklearnextra} scikit-learn-extra 0.3.0 --- \emph{KMedoids (method PAM)}.
+\url{https://scikit-learn-extra.readthedocs.io/}
+
+\bibitem{scipy} SciPy --- \emph{Hierarchical clustering} (\texttt{linkage},
+\texttt{dendrogram}).
+\url{https://docs.scipy.org/doc/scipy/reference/cluster.hierarchy.html}
+
+\bibitem{rousseeuw} Rousseeuw, P.~J. (1987). \emph{Silhouettes: a graphical aid to the
+interpretation and validation of cluster analysis}. Journal of Computational and
+Applied Mathematics, 20, 53--65.
+
+\bibitem{ester} Ester, M., Kriegel, H.-P., Sander, J., Xu, X. (1996). \emph{A
+Density-Based Algorithm for Discovering Clusters in Large Spatial Databases with
+Noise} (DBSCAN). Proc.\ KDD~'96.
+
+\bibitem{picsum} Ảnh phân đoạn: Lorem Picsum (ảnh Unsplash, giấy phép sử dụng miễn phí).
+\url{https://picsum.photos/id/237/800/600}
+
+\end{thebibliography}
+
+\end{document}

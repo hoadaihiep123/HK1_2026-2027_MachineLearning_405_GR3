@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Machine Learning Labs — HK1 2026–2027">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="55%" stop-color="#111c34"/>
+      <stop offset="100%" stop-color="#1b1233"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+    <radialGradient id="glow-blue" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-pink" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f472b6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#f472b6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <rect width="1200" height="320" fill="url(#grid)"/>
+  <circle cx="110" cy="50" r="190" fill="url(#glow-blue)"/>
+  <circle cx="1090" cy="280" r="210" fill="url(#glow-pink)"/>
+
+  <g stroke="url(#accent)" stroke-opacity="0.35" stroke-width="1.2">
+    <path d="M80 110 L155 62 L232 108 L155 158 Z"/>
+    <path d="M80 110 L118 212 L205 238 L232 108"/>
+    <path d="M155 158 L205 238"/>
+    <path d="M1000 96 L1078 54 L1152 102 L1078 154 Z"/>
+    <path d="M1000 96 L1042 206 L1128 234 L1152 102"/>
+    <path d="M1078 154 L1128 234"/>
+  </g>
+
+  <g fill="#38bdf8">
+    <circle cx="80" cy="110" r="5"/>
+    <circle cx="155" cy="62" r="4"/>
+    <circle cx="232" cy="108" r="5"/>
+    <circle cx="155" cy="158" r="4"/>
+    <circle cx="118" cy="212" r="4"/>
+    <circle cx="205" cy="238" r="5"/>
+  </g>
+  <g fill="#f472b6">
+    <circle cx="1000" cy="96" r="5"/>
+    <circle cx="1078" cy="54" r="4"/>
+    <circle cx="1152" cy="102" r="5"/>
+    <circle cx="1078" cy="154" r="4"/>
+    <circle cx="1042" cy="206" r="4"/>
+    <circle cx="1128" cy="234" r="5"/>
+  </g>
+
+  <text x="600" y="132" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700" fill="#f8fafc" letter-spacing="1.5">MACHINE LEARNING LABS</text>
+  <text x="600" y="176" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#94a3b8" letter-spacing="3">HK1 2026–2027 · LỚP 405 · NHÓM 3</text>
+  <rect x="465" y="200" width="270" height="2" rx="1" fill="url(#accent)"/>
+  <text x="600" y="242" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#cbd5e1">Classification · Regression · Clustering · Deep Learning</text>
+  <text x="600" y="278" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#64748b">4 dự án · 16 notebook · pipeline tái lập end-to-end</text>
+</svg>

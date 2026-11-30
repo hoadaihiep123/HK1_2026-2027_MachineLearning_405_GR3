@@ -1,0 +1,160 @@
+\chapter{Đánh giá và so sánh}
+
+\section{Chỉ số đánh giá}
+
+Bốn chỉ số được sử dụng để đánh giá mô hình hồi quy:
+
+\begin{align}
+  \mathrm{MSE} &= \frac{1}{n}\sum_{i=1}^{n}\left(y_i-\hat{y}_i\right)^2,
+  \label{eq:eval-mse}\\[2pt]
+  \mathrm{RMSE} &= \sqrt{\mathrm{MSE}},
+  \label{eq:eval-rmse}\\[2pt]
+  \mathrm{MAE} &= \frac{1}{n}\sum_{i=1}^{n}\left|y_i-\hat{y}_i\right|,
+  \label{eq:eval-mae}\\[2pt]
+  R^2 &= 1-\frac{\sum_{i=1}^{n}\left(y_i-\hat{y}_i\right)^2}
+                {\sum_{i=1}^{n}\left(y_i-\bar{y}\right)^2}.
+  \label{eq:eval-r2}
+\end{align}
+
+\noindent Trong đó $y_i$ là giá thực tế, $\hat{y}_i$ là giá dự đoán và $\bar{y}$ là trung bình của tập đánh giá.
+
+\begin{itemize}[leftmargin=1.2cm,itemsep=2pt]
+  \item \textbf{MSE} phạt mạnh các sai số lớn vì bình phương sai số; đơn vị là $(\text{nghìn USD})^2$, khó diễn giải trực tiếp.
+  \item \textbf{RMSE} là căn bậc hai của MSE, cùng đơn vị với \texttt{MEDV} (nghìn USD), thuận tiện để diễn giải mức sai số điển hình.
+  \item \textbf{MAE} là sai số tuyệt đối trung bình, ít nhạy với ngoại lệ hơn MSE/RMSE; phù hợp để mô tả sai số ``thông thường''.
+  \item \textbf{$R^2$} là tỷ lệ phương sai của giá nhà được mô hình giải thích; $R^2=1$ là hoàn hảo, $R^2=0$ tương đương dự đoán bằng trung bình, $R^2<0$ là tệ hơn cả dự đoán bằng trung bình.
+\end{itemize}
+
+Vì mỗi chỉ số nhấn mạnh một khía cạnh khác nhau, báo cáo không chọn mô hình chỉ dựa trên một con số. MSE/RMSE ưu tiên giảm sai số lớn; MAE phản ánh trải nghiệm trung bình; $R^2$ chuẩn hóa theo phương sai của dữ liệu và dễ so sánh giữa các tập có quy mô khác nhau.
+
+\section{Bảng và biểu đồ so sánh}
+
+\subsection{Kết quả trên tập test 80/20}
+
+Bảng~\ref{tab:compare} so sánh bốn mô hình trên cùng 102 mẫu test. Random Forest dẫn đầu với $R^2=0.8924$ và RMSE 2.8089; MLP đứng thứ hai với $R^2=0.8280$ và RMSE 3.5520; Decision Tree thứ ba với $R^2=0.7571$; Linear Regression thấp nhất với $R^2=0.6688$. Cột $\Delta R^2$ là chênh lệch giữa $R^2$ train và $R^2$ test --- chỉ số định lượng mức overfitting.
+
+\begin{table}[H]
+\centering
+\caption{So sánh hiệu năng bốn mô hình trên tập test (102 mẫu)}
+\label{tab:compare}
+\small
+\begin{tabular}{@{}clrrrrrr@{}}
+\toprule
+\textbf{Hạng} & \textbf{Mô hình} & \textbf{MSE} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$ test} & \textbf{$R^2$ train} & \textbf{$\Delta R^2$}\\
+\midrule
+1 & \textbf{Random Forest}     & \textbf{7.8900}  & \textbf{2.8089} & \textbf{2.0381} & \textbf{0.8924} & 0.9774 & 0.0850\\
+2 & MLP                        & 12.6169 & 3.5520 & 2.4526 & 0.8280 & 0.8888 & 0.0608\\
+3 & Decision Tree              & 17.8156 & 4.2209 & 2.7245 & 0.7571 & 1.0000 & 0.2429\\
+4 & Linear Regression          & 24.2911 & 4.9286 & 3.1891 & 0.6688 & 0.7509 & 0.0821\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hình~\ref{fig:compare-bars} trực quan hóa $R^2$ và MSE. Khoảng cách giữa Random Forest và MLP là 0.0644 về $R^2$; giữa MLP và Decision Tree là 0.0709; giữa Decision Tree và Linear Regression là 0.0883. Random Forest giảm MSE khoảng 37.4\% so với MLP và 67.5\% so với Linear Regression.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig03_model_comparison.png}
+\caption{So sánh $R^2$ và MSE của bốn mô hình trên tập test. Nguồn: \texttt{outputs/figures/fig03\_model\_comparison.png}.}
+\label{fig:compare-bars}
+\end{figure}
+
+\subsection{Kiểm chứng bằng 5-fold cross-validation}
+
+Bảng~\ref{tab:cv} trình bày kết quả 5-fold CV trên toàn bộ 506 mẫu. Mỗi ô là trung bình $\pm$ độ lệch chuẩn qua 5 fold; scaler được fit lại trên từng fold train nên không có rò rỉ dữ liệu.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả 5-fold cross-validation (mean $\pm$ std)}
+\label{tab:cv}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{MSE} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$}\\
+\midrule
+\textbf{Random Forest} & \textbf{10.7606 $\pm$ 3.5294} & \textbf{3.2496 $\pm$ 0.5012} & \textbf{2.1950 $\pm$ 0.2253} & \textbf{0.8710 $\pm$ 0.0363}\\
+MLP                    & 13.8311 $\pm$ 4.0036 & 3.6900 $\pm$ 0.5184 & 2.5985 $\pm$ 0.2560 & 0.8318 $\pm$ 0.0501\\
+Linear Regression      & 23.4886 $\pm$ 2.0601 & 4.8428 $\pm$ 0.2121 & 3.3885 $\pm$ 0.2094 & 0.7152 $\pm$ 0.0419\\
+Decision Tree          & 24.6559 $\pm$ 7.0700 & 4.9254 $\pm$ 0.7035 & 3.1770 $\pm$ 0.3998 & 0.7003 $\pm$ 0.0977\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Thứ hạng trên CV giữ nguyên hai vị trí đầu: Random Forest dẫn đầu ($R^2=0.8710\pm0.0363$), MLP thứ hai ($0.8318\pm0.0501$). Tuy nhiên, vị trí ba và bốn đảo so với holdout: Linear Regression ($0.7152\pm0.0419$) nhỉnh hơn Decision Tree ($0.7003\pm0.0977$). Điều này cho thấy kết quả holdout 0.7571 của Decision Tree là một fold ``dễ'' hơn mức trung bình, còn Linear Regression bị thiệt trong lần chia 80/20 cụ thể.
+
+Hình~\ref{fig:cv} biểu diễn $R^2$ theo từng fold và tổng hợp mean $\pm$ std. Decision Tree dao động mạnh nhất, từ 0.5619 đến 0.7977; Random Forest ổn định nhất, từ 0.8146 đến 0.9130. MLP nằm trong khoảng 0.7773--0.8987, cho thấy mô hình học được tín hiệu thật chứ không phải may mắn từ một lần chia.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig09_cv_r2.png}
+\caption{$R^2$ theo từng fold và tổng hợp 5-fold CV. Nguồn: \texttt{outputs/figures/fig09\_cv\_r2.png}.}
+\label{fig:cv}
+\end{figure}
+
+\subsection{So sánh trực quan dự đoán}
+
+Hình~\ref{fig:grid} đặt bốn biểu đồ Actual vs Predicted cạnh nhau trên cùng thang đo. Random Forest có các điểm bám sát đường $y=x$ nhất, đặc biệt ở vùng 15--35 nghìn USD. Decision Tree và Linear Regression có nhiều điểm lệch xa, trong đó Linear Regression thể hiện rõ xu hướng dự đoán thấp ở vùng giá cao và cao ở vùng giá thấp. MLP nằm giữa hai cực: tốt hơn Linear Regression và Decision Tree nhưng vẫn còn hiện tượng co về trung bình ở vùng giá cao.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{fig10_predictions_grid.png}
+\caption{Actual vs Predicted của bốn mô hình trên tập test. Nguồn: \texttt{outputs/figures/fig10\_predictions\_grid.png}.}
+\label{fig:grid}
+\end{figure}
+
+\section{Phân tích sâu}
+
+\subsection{Overfitting và underfitting}
+
+Chênh lệch $R^2$ train--test cho thấy ba trạng thái khác nhau:
+
+\begin{itemize}[leftmargin=1.2cm,itemsep=2pt]
+  \item \textbf{Decision Tree overfit nặng:} $R^2$ train = 1.0000 nhưng test = 0.7571, $\Delta=0.2429$. Cây không giới hạn độ sâu ghi nhớ cả nhiễu trong train; CV cũng xác nhận độ bất ổn cao ($R^2$ std 0.0977).
+  \item \textbf{Random Forest và MLP cân bằng:} $\Delta$ lần lượt 0.0850 và 0.0608. Random Forest vẫn hơi overfit nhưng mức độ chấp nhận được; MLP có khoảng cách nhỏ nhất, cho thấy mô hình chưa học quá mức.
+  \item \textbf{Linear Regression underfit:} cả $R^2$ train (0.7509) lẫn test (0.6688) đều thấp. Mô hình có bias cao vì không biểu diễn được phi tuyến; tăng độ phức tạp sẽ có ích hơn là giảm.
+\end{itemize}
+
+\subsection{Phân tích sai số}
+
+Hình~\ref{fig:errors} so sánh phân bố sai số tuyệt đối trên test. Random Forest có trung vị sai số thấp nhất (1.51 nghìn USD), p90 = 4.23 và sai số lớn nhất 14.20. MLP có trung vị 1.88, p90 = 4.38 nhưng một ngoại lệ 22.39 do quan sát giá 50 bị dự đoán khoảng 27.5. Decision Tree và Linear Regression có đuôi sai số dài hơn: p90 lần lượt 5.78 và 5.93, sai số lớn nhất 26.30 và 25.26.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{fig11_error_boxplot.png}
+\caption{Phân bố sai số tuyệt đối của bốn mô hình trên tập test. Nguồn: \texttt{outputs/figures/fig11\_error\_boxplot.png}.}
+\label{fig:errors}
+\end{figure}
+
+Với MLP, sai số trung bình (bias) gần 0 (0.045), trung vị $-0.058$, cho thấy mô hình không lệch hệ thống về một phía. Tuy nhiên, sai số có xu hướng tăng ở vùng giá cao: đây là hệ quả của phân phối mục tiêu lệch phải và việc \texttt{MEDV} bị chặn ở 50. Mô hình học tốt vùng 10--35 nghìn USD nhưng thiếu dữ liệu để học đúng vùng 45--50. Với Random Forest, sai số lớn nhất cũng rơi vào vùng giá cao, nhưng mức độ nhẹ hơn nhờ cơ chế bagging.
+
+\subsection{Độ quan trọng đặc trưng}
+
+Kết quả Random Forest cho thấy \texttt{RM} và \texttt{LSTAT} là hai yếu tố quyết định nhất, với độ quan trọng 0.504 và 0.310. Điều này nhất quán với tương quan Pearson ($r=0.695$ và $r=-0.738$) và với trực giác kinh tế: số phòng và thu nhập của cộng đồng là hai chỉ báo mạnh nhất về giá trị nhà. Các biến \texttt{DIS} (0.060) và \texttt{CRIM} (0.038) đóng góp khiêm tốn; \texttt{CHAS} và \texttt{ZN} gần như không được sử dụng. Tuy nhiên, độ quan trọng impurity có thể thiên vị các biến liên tục và không phản ánh chiều tác động; để hiểu sâu hơn cần dùng SHAP hoặc permutation importance.
+
+\subsection{Độ ổn định và khác biệt giữa holdout và CV}
+
+Kết quả CV và holdout không hoàn toàn trùng nhau, đặc biệt ở vị trí ba và bốn:
+
+\begin{itemize}[leftmargin=1.2cm,itemsep=2pt]
+  \item \textbf{MLP rất ổn định:} $R^2$ holdout 0.8280 so với CV 0.8318 --- gần như trùng nhau. Đây là bằng chứng mạnh nhất cho thấy kết quả của MLP không phải may mắn.
+  \item \textbf{Random Forest bị holdout lạc quan:} 0.8924 so với CV 0.8710. Tập test 102 mẫu có thể chứa nhiều mẫu ``dễ''; CV là ước lượng thận trọng hơn.
+  \item \textbf{Linear Regression bị holdout bi quan:} 0.6688 so với CV 0.7152. Lần chia 80/20 cụ thể bất lợi cho mô hình tuyến tính.
+  \item \textbf{Decision Tree bị holdout lạc quan:} 0.7571 so với CV 0.7003, và độ lệch chuẩn CV cao nhất (0.0977). Cây đơn lẻ không đáng tin để báo cáo một con số duy nhất.
+\end{itemize}
+
+Với chỉ 506 mẫu, mỗi fold chỉ có khoảng 101--102 mẫu validation; một vài ngoại lệ có thể làm $R^2$ thay đổi vài phần trăm. Vì vậy, nên đọc kèm độ lệch chuẩn và ưu tiên CV hơn một lần chia holdout.
+
+\subsection{Vì sao Random Forest vượt trội?}
+
+Có bốn nguyên nhân chính:
+
+\begin{enumerate}[leftmargin=1.2cm,itemsep=2pt]
+  \item \textbf{Học được phi tuyến và tương tác.} Cây chia không gian đặc trưng bằng nhiều ngưỡng, tự động biểu diễn các hiệu ứng như ``giá tăng nhanh khi \texttt{RM} vượt 7'' hay ``tác động của \texttt{LSTAT} mạnh hơn ở vùng thu nhập thấp''. MLP cũng có khả năng này nhưng cần nhiều dữ liệu và tinh chỉnh hơn.
+  \item \textbf{Bagging giảm phương sai.} Mỗi cây được huấn luyện trên một bootstrap sample và chỉ xét một tập con đặc trưng tại mỗi split. Trung bình 100 cây làm giảm phương sai so với cây đơn lẻ, nhờ đó tổng quát hóa tốt hơn trên tập test nhỏ.
+  \item \textbf{Dữ liệu nhỏ (506 mẫu).} Random Forest hoạt động ổn định với dữ liệu nhỏ, ít nhạy với outlier và không cần chuẩn hóa. MLP có 993 tham số, dễ bị ảnh hưởng bởi khởi tạo và cần nhiều dữ liệu hơn để phát huy lợi thế.
+  \item \textbf{MLP chưa được tinh chỉnh.} Kiến trúc 32--16, learning rate mặc định, không Dropout, không L2 và không EarlyStopping. Đây là cấu hình theo đề bài, chưa phải cấu hình tối ưu; MLP có thể cạnh tranh hơn nếu được tuning và feature engineering.
+\end{enumerate}
+
+\subsection{Hạn chế của phép so sánh}
+
+Kết quả cần được diễn giải trong bối cảnh các hạn chế sau: chỉ dùng một seed; không tìm kiếm siêu tham số; test chỉ có 102 mẫu; MLP dùng test làm validation theo yêu cầu đề bài; biến mục tiêu bị chặn trần; và đặc trưng \texttt{B} có vấn đề đạo đức. Những điểm này không làm sai thứ hạng tổng thể nhưng ảnh hưởng đến độ chính xác của từng con số và khả năng chuyển giao sang dữ liệu thị trường hiện đại.

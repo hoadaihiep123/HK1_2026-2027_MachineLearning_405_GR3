@@ -1,0 +1,17 @@
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.3
+scipy>=1.11
+matplotlib>=3.7
+seaborn>=0.13
+opencv-python>=4.9
+Pillow>=10.0
+joblib>=1.3
+notebook>=7
+ipykernel>=6.29
+# setuptools provides the distutils shim that scikit-learn-extra needs on Python >= 3.12.
+setuptools>=68
+# Optional: K-Medoids. No official wheels past cp311, so Python >= 3.13 builds from
+# sdist (needs MSVC/Cython) and must import `setuptools` first for `distutils`.
+# If the build fails on your machine, src/kmedoids.py falls back to local PAM.
+scikit-learn-extra>=0.3.0; python_version < "3.13"

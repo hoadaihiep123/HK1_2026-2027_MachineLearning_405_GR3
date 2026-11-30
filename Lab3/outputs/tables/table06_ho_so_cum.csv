@@ -1,0 +1,7 @@
+cluster,size,age_mean,income_mean,spending_mean,age_median,income_median,spending_median,male_pct,segment_name,size_pct
+0,45,56.33,54.27,49.07,54.0,54.0,49.0,42.22,thu nhập trung bình / chi tiêu trung bình / lớn tuổi,22.5
+1,39,26.79,57.1,48.13,26.0,60.0,50.0,35.9,thu nhập trung bình / chi tiêu trung bình / trẻ,19.5
+2,33,41.94,88.94,16.97,43.0,86.0,16.0,57.58,thu nhập cao / chi tiêu thấp / trung niên,16.5
+3,39,32.69,86.54,82.13,32.0,79.0,83.0,46.15,thu nhập cao / chi tiêu cao / trẻ,19.5
+4,23,25.0,25.26,77.61,23.0,24.0,77.0,43.48,thu nhập thấp / chi tiêu cao / trẻ,11.5
+5,21,45.52,26.29,19.38,46.0,25.0,15.0,38.1,thu nhập thấp / chi tiêu thấp / trung niên,10.5

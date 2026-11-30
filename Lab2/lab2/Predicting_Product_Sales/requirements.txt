@@ -1,0 +1,16 @@
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+plotly
+streamlit
+joblib
+jupyter
+nbformat
+nbclient
+openpyxl
+pytest
+pypdf
+python-pptx
+python-docx

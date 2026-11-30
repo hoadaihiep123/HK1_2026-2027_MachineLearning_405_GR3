@@ -1,0 +1,238 @@
+\chapter{Phương pháp và triển khai}
+
+\section{Cơ sở lý thuyết ngắn gọn}
+
+\textbf{K-Means} chia dữ liệu thành $k$ cụm sao cho tổng phương sai trong cụm
+(SSE/inertia) nhỏ nhất:
+\begin{equation}
+J = \sum_{i=1}^{k} \sum_{x \in C_i} \lVert x - \mu_i \rVert^2,
+\qquad \mu_i = \frac{1}{|C_i|} \sum_{x \in C_i} x ,
+\label{eq:sse}
+\end{equation}
+bằng cách luân phiên gán điểm vào tâm gần nhất và cập nhật tâm = trung bình
+cụm đến khi hội tụ. \textbf{Hierarchical} gộp dần các cụm gần nhau nhất theo
+linkage (Ward, complete, average) và đọc kết quả trên dendrogram.
+\textbf{DBSCAN} phân cụm theo mật độ với \texttt{eps} và
+\texttt{min\_samples}, gán nhãn nhiễu ($-1$) cho điểm không thuộc vùng mật
+độ. \textbf{K-Medoids (PAM)} giống K-Means nhưng tâm cụm là điểm dữ liệu
+thật (medoid), bền hơn với ngoại lai; PAM gồm pha BUILD (chọn medoid) và
+SWAP (đổi medoid nếu giảm tổng khoảng cách). \textbf{K-Means tự cài cho ảnh}
+theo đúng 4 bước của đề: khởi tạo $K$ tâm từ pixel, gán pixel vào tâm gần
+nhất, cập nhật tâm = trung bình cụm, lặp đến khi dịch chuyển tâm
+$<$ \texttt{tol} hoặc đạt \texttt{max\_iter}; sau đó thay mỗi pixel bằng tâm
+cụm của nó.
+
+\section{Thiết lập và quá trình huấn luyện}
+
+Mọi thực nghiệm dùng \texttt{random\_state = 42}, ma trận đầu vào
+$200\times3$ đã chuẩn hóa. K-Means chạy $k \in \{2,\dots,10\}$ với
+\texttt{n\_init=10}; Hierarchical so sánh 3 linkage cùng dải $k$; DBSCAN
+quét lưới \texttt{eps} $\in \{0.30\ldots1.30$, bước 0.05$\}$ $\times$
+\texttt{min\_samples} $\in \{4,6,8,10\}$ (84 cấu hình); K-Medoids chạy $k$
+tương tự với engine \texttt{sklearn-extra} 0.3.0 (build từ sdist trên Python
+3.13.5; giữ PAM tự viết làm dự phòng); ảnh chạy $k \in \{2,3,5,8,10\}$,
+\texttt{max\_iter=100}, silhouette lấy mẫu 5000 điểm.
+
+Pipeline chạy theo thứ tự phụ thuộc qua 6 notebook: \texttt{01\_EDA}
+$\rightarrow$ \texttt{02\_preprocessing} $\rightarrow$ \texttt{03\_kmeans}
+$\rightarrow$ \texttt{04\_hierarchical\_dbscan} $\rightarrow$
+\texttt{05\_image\_segmentation} và \texttt{06\_kmedoids}. Mỗi lần fit ghi
+một dòng JSON vào \texttt{outputs/logs/runs.jsonl} (append-only) qua
+\texttt{src/run\_logger.py}, gồm tham số, hạt giống, chỉ số, thời gian chạy,
+artifact và trạng thái; lần chạy sạch cuối có \textbf{160 dòng, 100\% ok},
+phủ cả 6 notebook. Nhãn K-Means được lưu (\texttt{nhan\_kmeans.csv}) để tính
+ARI so sánh giữa các thuật toán.
+
+\section{Kết quả từng phương pháp}
+
+\subsection{K-Means}
+
+Bảng~\ref{tab:chonk} cho thấy ba chỉ số cùng chỉ $k=6$: silhouette cao nhất
+(0.4284), DBI thấp nhất (0.8254), CH cao nhất (135.10); đường elbow cũng
+gập rõ quanh $k=5$--$6$. Quy tắc chọn: loại $k$ có cụm dưới 5\% dữ liệu
+($k=9$, $k=10$), lấy top-3 silhouette rồi ưu tiên $k$ tốt nhất $\Rightarrow$
+chọn $k=6$ (không mặc định $k=5$ nổi tiếng vì $k=5$ chỉ đứng thứ ba và kém ở
+cả ba chỉ số).
+
+\begin{table}[H]
+\centering
+\caption{K-Means: lựa chọn số cụm $k$ (\texttt{table05\_chon\_k\_kmeans.csv})}
+\label{tab:chonk}
+\small
+\begin{tabular}{rccccc}
+\toprule
+$k$ & Inertia & Silhouette & DBI & CH & Cụm nhỏ nhất (\%) \\
+\midrule
+2 & 389.39 & 0.3355 & 1.2607 & 107.10 & 48.5 \\
+3 & 295.21 & 0.3578 & 1.0503 & 101.69 & 20.5 \\
+4 & 205.23 & 0.4040 & 0.9308 & 125.68 & 19.0 \\
+5 & 168.25 & 0.4166 & 0.8746 & 125.10 & 10.0 \\
+\textbf{6} & \textbf{133.87} & \textbf{0.4284} & \textbf{0.8254} & \textbf{135.10} & 10.5 \\
+7 & 117.01 & 0.4172 & 0.7935 & 132.77 & 10.0 \\
+8 & 103.87 & 0.4082 & 0.8918 & 131.01 & 7.5 \\
+9 & 93.09 & 0.4177 & 0.8198 & 130.00 & 4.5 \\
+10 & 82.39 & 0.4066 & 0.8679 & 132.64 & 3.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\hinh{fig10_cum_kmeans}{Các cụm K-Means ($k=6$) trên hình chiếu thu nhập -- chi tiêu, đánh dấu tâm cụm}{fig:kmeans}
+
+\begin{table}[H]
+\centering
+\caption{Hồ sơ 6 phân khúc khách hàng của K-Means (đơn vị gốc, \texttt{table06\_ho\_so\_cum.csv})}
+\label{tab:hoso}
+\small
+\begin{tabular}{crcccp{5.2cm}}
+\toprule
+Cụm & $n$ (\%) & Tuổi & Thu nhập (k\$) & Chi tiêu & Tên phân khúc \\
+\midrule
+0 & 45 (22.5\%) & 56.33 & 54.27 & 49.07 & thu nhập TB / chi tiêu TB / lớn tuổi \\
+1 & 39 (19.5\%) & 26.79 & 57.10 & 48.13 & thu nhập TB / chi tiêu TB / trẻ \\
+2 & 33 (16.5\%) & 41.94 & 88.94 & 16.97 & thu nhập cao / chi tiêu thấp / trung niên \\
+3 & 39 (19.5\%) & 32.69 & 86.54 & 82.13 & thu nhập cao / chi tiêu cao / trẻ \\
+4 & 23 (11.5\%) & 25.00 & 25.26 & 77.61 & thu nhập thấp / chi tiêu cao / trẻ \\
+5 & 21 (10.5\%) & 45.52 & 26.29 & 19.38 & thu nhập thấp / chi tiêu thấp / trung niên \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tên phân khúc sinh tự động theo tercile thu nhập/chi tiêu giữa các cụm và
+ngưỡng tuổi (trẻ $<35$, trung niên 35--50, lớn tuổi $\ge 50$). Ba cụm có ý
+nghĩa kinh doanh nổi bật: cụm 3 ``khách VIP trẻ'' (mục tiêu loyalty cao cấp),
+cụm 2 ``tiềm năng tiết kiệm'' (gợi ý sản phẩm phù hợp thay vì giảm giá), cụm
+4 ``trẻ chi tiêu mạnh'' (nhạy giá, phù hợp khuyến mãi). Kết quả rất ổn định:
+10 hạt giống khác nhau cho ARI trung bình 0.9923 (min 0.9876). Lưu ý các hình
+scatter chỉ là phép chiếu 2D của không gian 3 chiều.
+
+\subsection{Hierarchical clustering}
+
+So sánh 3 linkage $\times$ $k \in \{2,\dots,10\}$: \textbf{Ward, $k=6$} tốt
+nhất với silhouette 0.4201, DBI 0.8521, CH 127.99 (Bảng~\ref{tab:phancap});
+complete và average đạt silhouette tối đa tại $k=5$ (0.4000 và 0.4096), đều
+thấp hơn Ward. ARI giữa Ward $k=6$ và K-Means $k=6$ là \textbf{0.8914}
+$\Rightarrow$ gần như đồng thuận, khác biệt chủ yếu ở vùng ranh giới.
+Dendrogram (Hình~\ref{fig:dendrogram}) cho thấy 3 cụm lớn tách sớm, các nhánh
+nhỏ tách dần ở mức khoảng cách thấp; đường cắt đỏ ứng với $k=6$. Ưu điểm của
+phân cấp là trực quan hóa cấu trúc; nhược điểm là chi phí $O(n^2)$ và khó gán
+nhãn cho điểm mới.
+
+\begin{table}[H]
+\centering
+\caption{Hierarchical: cấu hình tốt nhất theo từng linkage (\texttt{table07\_so\_sanh\_phan\_cap.csv})}
+\label{tab:phancap}
+\begin{tabular}{llccc}
+\toprule
+Linkage & $k$ & Silhouette & DBI & CH \\
+\midrule
+Ward & 6 & \textbf{0.4201} & 0.8521 & 127.99 \\
+Complete & 5 & 0.4000 & 0.8848 & 121.44 \\
+Average & 5 & 0.4096 & 0.9203 & 116.48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\hinh{fig12_dendrogram}{Dendrogram (Ward, 30 lần gộp cuối) với đường cắt ứng với $k=6$}{fig:dendrogram}
+
+\subsection{DBSCAN}
+
+Chọn \texttt{eps} từ đồ thị k-distance (\texttt{min\_samples=6}): 50\% điểm
+có khoảng cách tới láng giềng thứ 6 $\le 0.52$, 95\% $\le 1.07$, nên knee
+quanh 0.5--0.8. Lưới đầy đủ 84 cấu hình ở
+\texttt{table08\_luoi\_dbscan.csv}; Bảng~\ref{tab:dbscan} trích các cấu hình
+tiêu biểu với \texttt{min\_samples}=4. Cấu hình chọn: \textbf{eps=0.5,
+min\_samples=4} $\Rightarrow$ 8 cụm, \textbf{19.5\% nhiễu}, silhouette 0.2815
+(chỉ trên 161 điểm không nhiễu), CH 35.19; ARI với K-Means trên điểm không
+nhiễu là 0.6046. Nhóm ưu tiên dải nhiễu 5--20\% thay vì ép 0\% vì điểm nhiễu
+chính là giá trị của DBSCAN --- phát hiện khách hàng ``lạ''. \textbf{Caveat:}
+silhouette của DBSCAN tính trên tập con không nhiễu nên không so sánh trực
+tiếp với ba thuật toán còn lại.
+
+\begin{table}[H]
+\centering
+\caption{DBSCAN: các cấu hình tiêu biểu với \texttt{min\_samples}=4}
+\label{tab:dbscan}
+\small
+\begin{tabular}{cccccc}
+\toprule
+eps & Số cụm & Nhiễu (\%) & Silhouette & DBI & CH \\
+\midrule
+0.40 & 8 & 36.5 & 0.4585 & 0.8435 & 139.07 \\
+0.45 & 7 & 28.5 & 0.4937 & 0.6072 & 112.80 \\
+\textbf{0.50} & \textbf{8} & \textbf{19.5} & 0.2815 & 0.8918 & 35.19 \\
+0.55 & 4 & 12.0 & 0.1538 & 0.9638 & 27.67 \\
+0.60 & 3 & 9.0 & 0.2015 & 0.9460 & 32.65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\hinh{fig15_cum_dbscan}{Các cụm DBSCAN (eps=0.5, min\_samples=4): 8 cụm và 19.5\% điểm nhiễu}{fig:dbscan}
+
+\subsection{K-Medoids}
+
+Engine \textbf{sklearn-extra} được cài thật (PyPI chỉ có wheel tới cp311 nên
+build từ sdist trên Python 3.13.5, cần \texttt{setuptools} làm shim
+\texttt{distutils}); bộ cài PAM tự viết vẫn giữ làm dự phòng và trả cùng giao
+diện kết quả. Silhouette cao nhất tại \textbf{$k=8$ (0.4222)}; DBI thấp nhất
+cũng tại $k=8$ (0.7885). Tại cùng $k=6$ với K-Means: K-Medoids 0.3795 so với
+0.4284, ARI = \textbf{0.7084} (đồng thuận khoảng 71\%). Thời gian fit
+0.005--0.049~s với $n=200$ (PAM có độ phức tạp $O(k n^2)$ mỗi vòng swap ---
+rẻ ở quy mô này nhưng chậm khi $n$ lớn). Medoid là \emph{khách hàng thật}:
+medoid của cụm thu nhập cao/chi tiêu cao ($k=8$) là khách hàng \#176 --- 30
+tuổi, thu nhập 88 k\$, chi tiêu 86 điểm --- dùng ngay được làm ``khách hàng
+đại diện''. Lưu ý \texttt{medoid\_distance\_sum} là tổng \emph{khoảng cách}
+(không bình phương) nên không so trực tiếp với inertia của K-Means.
+
+\begin{table}[H]
+\centering
+\caption{K-Medoids (engine sklearn-extra): chỉ số theo $k$ (\texttt{table10\_so\_sanh\_kmedoids.csv})}
+\label{tab:kmedoids}
+\small
+\begin{tabular}{rccccc}
+\toprule
+$k$ & Silhouette & DBI & CH & Medoid distance sum & Thời gian (s) \\
+\midrule
+4 & 0.4004 & 0.9422 & 124.42 & 187.61 & 0.014 \\
+6 & 0.3795 & 0.9460 & 118.80 & 152.10 & 0.021 \\
+7 & 0.4137 & 0.7861 & 131.39 & 138.91 & 0.019 \\
+\textbf{8} & \textbf{0.4222} & \textbf{0.7885} & 126.67 & 132.00 & 0.038 \\
+10 & 0.3805 & 0.8954 & 126.31 & 119.85 & 0.050 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{K-Means tự cài cho phân đoạn ảnh}
+
+Module \texttt{src/image\_segmentation.py} cài đúng 4 bước của đề; self-check
+trên mảng 6 pixel ($k=2$) xác nhận shape, nhãn và inertia không tăng. Bảng~\ref{tab:anh}
+cho thấy inertia của bản tự cài gần như trùng sklearn (chênh $<0.03\%$ ở mọi
+$k$) $\Rightarrow$ đúng bản chất thuật toán. Silhouette giảm khi $k$ tăng:
+$k=2$ tách bạch nhất (nền so với đối tượng) nên \textbf{chọn $k=2$} cho ảnh
+minh họa; $k=10$ chạm trần \texttt{max\_iter=100} (hội tụ chậm khi khởi tạo
+ngẫu nhiên) --- đã ghi rõ thay vì giấu. Bản tự cài chậm hơn sklearn khoảng
+2--5 lần (sklearn tối ưu bằng C và k-means++). Ảnh load bằng OpenCV (BGR)
+được chuyển RGB trước khi vẽ; lưu ảnh qua \texttt{cv2.imencode} để tránh lỗi
+đường dẫn Unicode.
+
+\begin{table}[H]
+\centering
+\caption{Phân đoạn ảnh theo $k$: bản tự cài so với sklearn (\texttt{table09\_phan\_doan\_anh\_theo\_k.csv})}
+\label{tab:anh}
+\small
+\begin{tabular}{rrccccc}
+\toprule
+$k$ & Inertia (tự cài) & Inertia (sklearn) & Sil (tự cài) & Sil (sklearn) & Vòng lặp & Thời gian (s) \\
+\midrule
+2 & 4628.6 & 4628.6 & \textbf{0.6904} & \textbf{0.6904} & 11 & 0.112 \\
+3 & 2040.6 & 2040.9 & 0.6374 & 0.6375 & 19 & 0.244 \\
+5 & 789.8 & 789.8 & 0.5855 & 0.5854 & 40 & 0.741 \\
+8 & 349.4 & 349.5 & 0.5359 & 0.5322 & 55 & 1.516 \\
+10 & 242.6 & 241.9 & 0.5092 & 0.5080 & 100$^{*}$ & 3.304 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize $^{*}$ chạm trần \texttt{max\_iter=100}.}
+\end{table}
+
+\hinh{fig16_anh_goc_vs_phan_doan}{Ảnh gốc và ảnh phân đoạn $k=2$ do bản K-Means tự cài tạo ra}{fig:img_k2}

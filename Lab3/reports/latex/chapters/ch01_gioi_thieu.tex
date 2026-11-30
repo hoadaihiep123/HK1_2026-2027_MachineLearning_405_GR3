@@ -1,0 +1,28 @@
+\chapter{Giới thiệu}
+
+\section{Bối cảnh và mục tiêu}
+
+Phân cụm (clustering) là bài toán học không giám sát: chia dữ liệu không có
+nhãn thành các nhóm sao cho các đối tượng trong cùng nhóm tương đồng nhau và
+khác biệt với các nhóm còn lại. Đây là kỹ thuật nền tảng cho phân khúc khách
+hàng, phát hiện bất thường và phân đoạn ảnh.
+
+Lab 3 (nguồn đề: \texttt{ML\_Chapter3\_new.pdf}, trang 30--31) yêu cầu thực
+hành hai bài toán: \textbf{(1)} phân khúc khách hàng trên bộ dữ liệu Mall
+Customers, và \textbf{(2)} phân đoạn ảnh bằng K-Means \textbf{tự cài đặt}.
+Mục tiêu cụ thể: khám phá và chuẩn hóa dữ liệu; chạy, so sánh bốn thuật toán
+K-Means, Hierarchical, DBSCAN, K-Medoids và đánh giá bằng silhouette cùng các
+chỉ số bổ trợ; chọn số cụm và mô tả chân dung từng phân khúc; tự cài K-Means
+đúng bốn bước của đề, so sánh với \texttt{sklearn.cluster.KMeans}; đảm bảo
+tái lập bằng \texttt{random\_state = 42} và nhật ký chạy JSON.
+
+\section{Phạm vi, công cụ và cấu trúc báo cáo}
+
+Dữ liệu gồm 200 khách hàng $\times$ 5 cột (Kaggle) và một ảnh
+$800\times600$ (thu về cạnh dài 400 pixel). Công cụ: Python 3.13.5,
+scikit-learn 1.9.1, SciPy 1.18.1, NumPy 2.5.5, pandas 3.1.1, matplotlib,
+seaborn, OpenCV và scikit-learn-extra 0.3.0 (K-Medoids). Bài toán phân cụm
+không có nhãn nên không chia tập huấn luyện/kiểm tra; không khai thác HSV/LAB
+(phần tùy chọn). Báo cáo gồm 7 chương: giới thiệu, dữ liệu, tiền xử lý,
+phương pháp và kết quả, đánh giá so sánh, đối chiếu yêu cầu đề, kết luận;
+cuối cùng là tài liệu tham khảo.

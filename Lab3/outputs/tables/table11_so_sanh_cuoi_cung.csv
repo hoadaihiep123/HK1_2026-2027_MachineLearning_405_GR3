@@ -1,0 +1,5 @@
+algorithm,engine,params,n_clusters,noise_pct,silhouette,davies_bouldin,calinski_harabasz,notes
+K-Means,sklearn,"k=6, n_init=10",6,0.0,0.4284,0.8254,135.1021,inertia = tổng bình phương khoảng cách
+Hierarchical,sklearn+scipy,"linkage=ward, k=6",6,0.0,0.4201,0.8521,127.9865,dễ giải thích bằng dendrogram
+DBSCAN,sklearn,"eps=0.5, min_samples=4",8,19.5,0.2815,0.8918,35.1914,silhouette chỉ tính trên điểm không nhiễu
+K-Medoids,sklearn-extra,"method=pam, k=8",8,0.0,0.4222,0.7885,126.6696,"tổng khoảng cách tới medoid, KHÔNG so trực tiếp với inertia K-Means"

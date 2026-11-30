@@ -1,0 +1,37 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}
+\XeTeXlinebreaklocale "vi"
+\XeTeXlinebreakskip = 0pt plus 1pt
+\usepackage[a4paper,top=3.0cm,bottom=2.5cm,left=3.5cm,right=2.0cm,footskip=1.0cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage[hidelinks,unicode]{hyperref}
+\begin{document}
+\chapter{Giới thiệu}
+Xin chào, đây là bài kiểm tra tiếng Việt: dự đoán giá nhà, 80\% dữ liệu, $R^2 = 0.8280$.
+\begin{lstlisting}[language=Python]
+# Vietnamese comment: du doan gia nha
+def hello(name):
+    return f"Xin chao {name}"
+\end{lstlisting}
+\end{document}

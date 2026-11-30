@@ -1,0 +1,38 @@
+\chapter{Trả lời câu hỏi phân tích}
+
+Phần này trả lời trực tiếp các câu hỏi phân tích đặt ra trong bước 6 của đề bài: so sánh các chỉ số hiệu năng và giải thích kết quả thu được.
+
+\section{Câu hỏi 1: MLP đạt kết quả gì trên tập test?}
+
+MLP đạt MSE = 12.6169, RMSE = 3.5520, MAE = 2.4526 và $R^2=0.8280$ trên 102 mẫu test. Nói cách khác, mô hình giải thích được 82.80\% phương sai của giá nhà; sai số tuyệt đối trung bình khoảng 2.45 nghìn USD, tương đương khoảng 2{,}450 USD. Trên train, $R^2=0.8888$, chỉ cao hơn test 0.0608 --- mức chênh lệch nhỏ, cho thấy mô hình không overfit nghiêm trọng. Kết quả này là mức khá tốt so với một bài toán hồi quy có biến mục tiêu bị chặn trần và dữ liệu chỉ 506 mẫu.
+
+\section{Câu hỏi 2: MLP so với ba mô hình truyền thống như thế nào?}
+
+Trên tập test 80/20, thứ hạng là Random Forest ($R^2=0.8924$) > MLP (0.8280) > Decision Tree (0.7571) > Linear Regression (0.6688). MLP vượt Decision Tree 0.0709 và vượt Linear Regression 0.1592 về $R^2$, nhưng kém Random Forest 0.0644. Trên 5-fold CV, thứ hạng hai vị trí đầu không đổi: Random Forest 0.8710 > MLP 0.8318; hai vị trí sau đảo thành Linear Regression 0.7152 > Decision Tree 0.7003. Như vậy, MLP ổn định ở vị trí thứ hai trên cả hai cách đánh giá, còn Decision Tree và Linear Regression thay đổi thứ hạng tùy cách chia dữ liệu.
+
+\section{Câu hỏi 3: Mô hình nào tốt nhất và vì sao?}
+
+Random Forest là mô hình tốt nhất trên cả holdout ($R^2=0.8924$, RMSE = 2.8089) lẫn CV ($R^2=0.8710\pm0.0363$). Mô hình này vượt trội nhờ ba yếu tố: (i) cây quyết định học được quan hệ phi tuyến và tương tác giữa các đặc trưng; (ii) bagging trên nhiều bootstrap sample và chọn ngẫu nhiên tập con đặc trưng giúp giảm phương sai; (iii) dữ liệu nhỏ, nhiều ngoại lệ --- môi trường mà ensemble cây thường ổn định hơn MLP chưa tinh chỉnh. Độ quan trọng đặc trưng cũng hợp lý: \texttt{RM} (0.504) và \texttt{LSTAT} (0.310) chiếm hơn 81\% tổng đóng góp.
+
+\section{Câu hỏi 4: Có hiện tượng overfitting hoặc underfitting không?}
+
+Có, nhưng mức độ khác nhau giữa các mô hình:
+
+\begin{itemize}[leftmargin=1.2cm,itemsep=2pt]
+  \item \textbf{Decision Tree overfit nặng:} $R^2$ train = 1.0000, test = 0.7571, $\Delta=0.2429$; CV $R^2=0.7003\pm0.0977$. Cây không giới hạn độ sâu ghi nhớ cả nhiễu.
+  \item \textbf{Random Forest overfit nhẹ:} $\Delta=0.0850$; test vẫn cao nhất nên mức overfit này chấp nhận được.
+  \item \textbf{MLP cân bằng:} $\Delta=0.0608$, nhỏ nhất trong bốn mô hình; chưa overfit nhưng còn dư địa học thêm (validation loss vẫn giảm ở epoch 100).
+  \item \textbf{Linear Regression underfit:} $R^2$ train chỉ 0.7509 và test 0.6688; mô hình có bias cao vì giả định tuyến tính không phù hợp.
+\end{itemize}
+
+\section{Câu hỏi 5: Vì sao kết quả holdout và cross-validation khác nhau?}
+
+Có ba nguyên nhân. Thứ nhất, tập test chỉ có 102 mẫu; một vài quan sát giá cao hoặc ngoại lệ có thể làm $R^2$ thay đổi vài phần trăm. Thứ hai, mỗi lần chia tạo ra một tập validation khác nhau về thành phần giá, mức độ khó và số ngoại lệ. Thứ ba, các mô hình có độ ổn định khác nhau: Decision Tree dao động mạnh nhất (std 0.0977), Random Forest ổn định nhất (std 0.0363). Vì vậy, con số holdout của Decision Tree (0.7571) cao hơn CV (0.7003) không có nghĩa mô hình tốt hơn; đó là dấu hiệu của một lần chia may mắn. Ngược lại, Linear Regression có holdout thấp hơn CV, cho thấy lần chia 80/20 bất lợi cho mô hình tuyến tính. CV là ước lượng đáng tin hơn vì trung bình trên 5 fold và có độ lệch chuẩn đi kèm.
+
+\section{Câu hỏi 6: Những yếu tố nào ảnh hưởng mạnh nhất đến giá nhà?}
+
+Hai yếu tố áp đảo là \texttt{RM} (số phòng trung bình) và \texttt{LSTAT} (\% dân số thu nhập thấp). Tương quan với \texttt{MEDV} lần lượt là $+0.695$ và $-0.738$; độ quan trọng Random Forest là 0.504 và 0.310. Các yếu tố thứ cấp gồm \texttt{DIS} (khoảng cách tới trung tâm việc làm), \texttt{CRIM} (tỷ lệ tội phạm), \texttt{PTRATIO} (tỷ lệ học sinh/giáo viên) và \texttt{NOX} (ô nhiễm). Các biến \texttt{CHAS}, \texttt{ZN} gần như không đóng góp. Kết quả này nhất quán giữa phân tích tương quan, hệ số hồi quy và độ quan trọng của Random Forest, nên có thể tin cậy về mặt định tính.
+
+\section{Câu hỏi 7: Hạn chế và hướng cải thiện là gì?}
+
+\textbf{Hạn chế chính:} dữ liệu nhỏ (506 mẫu) và cũ (thập niên 1970); chỉ một lần chia holdout; MLP dùng test làm validation theo yêu cầu đề bài; chưa tinh chỉnh siêu tham số; biến mục tiêu bị chặn trần ở 50; đặc trưng \texttt{B} có vấn đề đạo đức. \textbf{Hướng cải thiện:} (i) tinh chỉnh MLP bằng KerasTuner hoặc GridSearchCV, thêm Dropout/L2/EarlyStopping; (ii) biến đổi $\log(\texttt{MEDV})$ và thêm đặc trưng tương tác như $\texttt{RM}^2$, $\texttt{LSTAT}\times\texttt{RM}$; (iii) dùng repeated K-fold hoặc nested CV để có ước lượng ổn định hơn; (iv) thử stacking MLP + Random Forest; (v) loại bỏ \texttt{B} và kiểm tra công bằng mô hình trước khi triển khai thực tế.

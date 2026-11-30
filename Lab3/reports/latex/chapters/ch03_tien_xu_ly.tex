@@ -1,0 +1,61 @@
+\chapter{Tiền xử lý và chuẩn bị}
+
+\section{Làm sạch và biến đổi}
+
+Quy trình (notebook \texttt{02\_preprocessing.ipynb},
+\texttt{src/preprocessing.py}) gồm: chuẩn hóa dtype, loại khoảng trắng thừa,
+ánh xạ giới tính, kiểm tra trùng lặp (0 dòng) và giá trị thiếu (0, không cần
+impute). Bước biến đổi chính là \textbf{StandardScaler} cho ba đặc trưng
+chính, đưa mỗi đặc trưng về mean $\approx 0$, std $\approx 1$ (assert pass
+với dung sai $10^{-8}$; \texttt{table03\_tong\_ket\_chuan\_hoa.csv}). Chuẩn
+hóa là bắt buộc vì K-Means, Hierarchical và DBSCAN đều dùng khoảng cách
+Euclid: nếu không scale, thu nhập (phương sai lớn) sẽ lấn át tuổi và điểm
+chi tiêu. RobustScaler (trung vị/IQR) chỉ dùng cho phân tích độ nhạy; vì dữ
+liệu gần như không có ngoại lai nên kết quả khác biệt không đáng kể.
+
+\section{Chia tập dữ liệu}
+
+Bài toán phân cụm \textbf{không có nhãn} nên không chia tập huấn luyện/kiểm
+tra; toàn bộ 200 điểm được dùng để fit scaler và mô hình nhằm mô tả cấu trúc
+nhóm. Scaler đã fit được lưu (\texttt{outputs/models/scaler\_standard.joblib})
+để scale khách hàng mới về cùng thang đo khi triển khai (khi đó scaler phải
+được fit trên tập huấn luyện rồi áp dụng cho dữ liệu mới).
+
+\section{Xây dựng đặc trưng}
+
+Ma trận đặc trưng chính gồm 3 cột đã scale (\texttt{age},
+\texttt{annual\_income}, \texttt{spending\_score}, kích thước
+$200\times3$). Để kiểm tra ảnh hưởng của giới tính, nhóm chạy thêm biến nhị
+phân \texttt{gender\_male} (Bảng~\ref{tab:gender},
+\texttt{table04\_do\_nhay\_gioi\_tinh.csv}).
+
+\begin{table}[H]
+\centering
+\caption{Độ nhạy khi đưa biến giới tính vào bộ đặc trưng (K-Means)}
+\label{tab:gender}
+\small
+\begin{tabular}{llcccc}
+\toprule
+Bộ đặc trưng & $k$ & Silhouette & DBI & CH & ARI so với không giới tính \\
+\midrule
+Không giới tính & 3 & 0.3578 & 1.0503 & 101.69 & --- \\
+Có giới tính & 3 & 0.2595 & 1.3574 & 66.77 & 0.320 \\
+Không giới tính & 5 & \textbf{0.4166} & \textbf{0.8746} & \textbf{125.10} & --- \\
+Có giới tính & 5 & 0.3041 & 1.1672 & 68.96 & 0.685 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Thêm \texttt{gender\_male} làm silhouette \textbf{giảm rõ} (0.4166
+$\rightarrow$ 0.3041 tại $k=5$): biến nhị phân sau scale có trọng số ngang ba
+biến liên tục khiến cụm bị chia máy móc theo giới tính (ARI 0.320 tại $k=3$,
+tức cách gán nhãn khác hẳn). \textbf{Kết luận: giữ 3 đặc trưng chính; giới
+tính chỉ dùng để mô tả tỷ lệ nam/nữ trong từng cụm.}
+
+\section{Biện pháp tránh rò rỉ dữ liệu}
+
+Không dùng \texttt{customer\_id} làm đặc trưng; mọi thống kê biến đổi
+(mean/std của scaler) chỉ tính trên chính dữ liệu được phân cụm; tên phân
+khúc và ngưỡng tercile chỉ tính \emph{sau} khi phân cụm, thuần túy để diễn
+giải; thứ tự dòng giữa file sạch và file scale được giữ nguyên để nhãn cụm
+khớp đúng khách hàng.

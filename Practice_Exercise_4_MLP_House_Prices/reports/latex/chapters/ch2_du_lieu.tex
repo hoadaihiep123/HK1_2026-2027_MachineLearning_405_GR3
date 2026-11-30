@@ -1,0 +1,111 @@
+\chapter{Dữ liệu và đối tượng thực hành}
+
+\section{Nguồn và mô tả dữ liệu}
+
+Bộ dữ liệu Boston Housing được Harrison và Rubinfeld công bố năm 1978 trong nghiên cứu về giá nhà và chất lượng không khí \cite{harrison1978}. Mỗi quan sát tương ứng với một khu vực điều tra dân số (census tract) quanh thành phố Boston, gồm 13 đặc trưng mô tả điều kiện kinh tế -- xã hội -- môi trường và biến mục tiêu \texttt{MEDV}. Dữ liệu có 506 dòng, 14 cột, không có giá trị thiếu và không có dòng trùng lặp.
+
+Trong nhiều năm, bộ dữ liệu này được truy cập qua hàm \texttt{load\_boston()} của scikit-learn. Tuy nhiên, hàm đã bị loại bỏ từ phiên bản 1.2 vì lý do đạo đức dữ liệu \cite{sklearn2024}. Dự án vì vậy triển khai hàm \texttt{load\_boston\_housing()} với bốn tầng dự phòng: (i) đọc cache cục bộ \texttt{data/raw/boston\_housing.csv}; (ii) tải từ OpenML; (iii) tải từ GitHub mirror; (iv) dùng California Housing làm phương án cuối. Lần chạy được báo cáo trong báo cáo này đọc thành công từ cache cục bộ, nhờ đó kết quả có thể tái lập hoàn toàn khi không có mạng.
+
+\begin{table}[H]
+\centering
+\caption{Mô tả 13 đặc trưng và biến mục tiêu của bộ dữ liệu}
+\label{tab:bien}
+\small
+\begin{tabular}{@{}p{2.0cm}p{11.6cm}@{}}
+\toprule
+\textbf{Biến} & \textbf{Ý nghĩa}\\
+\midrule
+\texttt{CRIM}    & Tỷ lệ tội phạm bình quân đầu người theo thị trấn\\
+\texttt{ZN}      & Tỷ lệ đất dân cư có diện tích trên 25{,}000 sq.ft.\\
+\texttt{INDUS}   & Tỷ lệ diện tích đất phi bán lẻ (công nghiệp, thương mại)\\
+\texttt{CHAS}    & Biến nhị phân: 1 nếu giáp sông Charles, 0 nếu không\\
+\texttt{NOX}     & Nồng độ oxit nitric (phần mười triệu)\\
+\texttt{RM}      & Số phòng trung bình mỗi căn nhà\\
+\texttt{AGE}     & Tỷ lệ nhà tự sở hữu được xây trước năm 1940\\
+\texttt{DIS}     & Khoảng cách có trọng số tới 5 trung tâm việc làm của Boston\\
+\texttt{RAD}     & Chỉ số tiếp cận đường cao tốc bán kính\\
+\texttt{TAX}     & Thuế tài sản trên mỗi 10{,}000 USD\\
+\texttt{PTRATIO} & Tỷ lệ học sinh/giáo viên theo thị trấn\\
+\texttt{B}       & $1000(B_k-0.63)^2$, với $B_k$ là tỷ lệ dân số da đen\\
+\texttt{LSTAT}   & Phần trăm dân số có thu nhập thấp\\
+\midrule
+\texttt{MEDV}    & \textbf{Biến mục tiêu}: giá trị trung vị nhà tự sở hữu (nghìn USD)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Lưu ý đạo đức.} Đặc trưng \texttt{B} được xây dựng từ thành phần chủng tộc và từng là đối tượng chỉ trích của bộ dữ liệu. Báo cáo giữ nguyên đặc trưng này để bám sát đề bài và tái lập đúng kết quả, nhưng mô hình không nên được triển khai thực tế khi còn sử dụng \texttt{B}. Hướng xử lý phù hợp là loại bỏ đặc trưng hoặc thay bằng dữ liệu công bằng hơn.
+
+\section{Khám phá, thống kê và trực quan hóa}
+
+\subsection{Thống kê mô tả biến mục tiêu}
+
+Bảng~\ref{tab:medv} tóm tắt phân phối của \texttt{MEDV}. Giá nhà trung bình là 22.53 nghìn USD, trung vị 21.20 nghìn USD; giá trị nhỏ nhất 5 nghìn USD và lớn nhất 50 nghìn USD. Độ lệch chuẩn 9.20 nghìn USD cho thấy mức phân tán tương đối lớn so với giá trị trung bình.
+
+\begin{table}[H]
+\centering
+\caption{Thống kê mô tả biến mục tiêu \texttt{MEDV} (nghìn USD)}
+\label{tab:medv}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Chỉ số} & \textbf{Giá trị}\\
+\midrule
+Số quan sát & 506\\
+Trung bình & 22.533\\
+Độ lệch chuẩn & 9.197\\
+Nhỏ nhất & 5.000\\
+Phân vị 25\% (Q1) & 17.025\\
+Trung vị (Q2) & 21.200\\
+Phân vị 75\% (Q3) & 25.000\\
+Lớn nhất & 50.000\\
+Độ bất đối xứng (skewness) & 1.11\\
+Số quan sát đúng bằng 50 & 16\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hình~\ref{fig:eda-target} cho thấy phân phối của \texttt{MEDV} lệch phải rõ rệt: phần lớn quan sát tập trung trong khoảng 15--25 nghìn USD, trong khi một số ít căn có giá trị cao kéo dài đến 50. Đáng chú ý, có 16 quan sát đúng bằng 50 --- dấu hiệu biến mục tiêu đã bị \textbf{chặn trần} ở ngưỡng 50 nghìn USD. Hiện tượng này sẽ khiến mô hình khó học vùng giá cao và có xu hướng dự đoán thấp hơn thực tế ở nhóm nhà cao cấp.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig04_eda_target.png}
+\caption{Phân phối và boxplot của biến mục tiêu \texttt{MEDV}. Nguồn: tính toán từ dữ liệu dự án.}
+\label{fig:eda-target}
+\end{figure}
+
+\subsection{Tương quan giữa các đặc trưng}
+
+Hình~\ref{fig:eda-corr} là ma trận tương quan Pearson giữa 13 đặc trưng và \texttt{MEDV}. Hai biến có tương quan mạnh nhất với giá nhà là \texttt{RM} ($r=0.695$) và \texttt{LSTAT} ($r=-0.738$). Các biến còn lại như \texttt{PTRATIO} ($-0.508$), \texttt{INDUS} ($-0.484$), \texttt{TAX} ($-0.469$), \texttt{NOX} ($-0.427$), \texttt{CRIM} ($-0.388$) và \texttt{RAD} ($-0.382$) cũng có tương quan đáng kể. Ngược lại, \texttt{CHAS} gần như không có quan hệ tuyến tính với \texttt{MEDV} ($r=0.175$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.76\textwidth]{fig05_eda_correlation.png}
+\caption{Ma trận tương quan giữa 13 đặc trưng và biến mục tiêu. Nguồn: tính toán từ dữ liệu dự án.}
+\label{fig:eda-corr}
+\end{figure}
+
+Ma trận cũng cho thấy hiện tượng \textbf{đa cộng tuyến} giữa các đặc trưng đầu vào: \texttt{RAD} và \texttt{TAX} có $r=0.91$; \texttt{NOX} và \texttt{INDUS} có $r=0.76$; \texttt{DIS} và \texttt{NOX} có $r=-0.77$; \texttt{AGE} và \texttt{NOX} có $r=0.73$; \texttt{TAX} và \texttt{INDUS} có $r=0.72$. Đa cộng tuyến không ảnh hưởng nhiều đến khả năng dự đoán của cây quyết định hay MLP, nhưng có thể làm hệ số của Linear Regression kém ổn định và khó diễn giải.
+
+\subsection{Quan hệ phi tuyến với giá nhà}
+
+Hình~\ref{fig:eda-rel} trực quan hóa hai quan hệ quan trọng nhất. Với \texttt{RM}, giá nhà tăng gần như tuyến tính khi số phòng tăng, nhưng độ phân tán cũng tăng ở vùng nhiều phòng. Với \texttt{LSTAT}, giá nhà giảm mạnh khi tỷ lệ dân số thu nhập thấp tăng; mức giảm không đều mà có dạng phi tuyến, chững lại ở vùng \texttt{LSTAT} thấp và giảm chậm hơn ở vùng \texttt{LSTAT} cao. Đây là dấu hiệu cho thấy các mô hình tuyến tính thuần túy sẽ bỏ sót một phần cấu trúc dữ liệu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig06_eda_relationships.png}
+\caption{Quan hệ giữa \texttt{RM}, \texttt{LSTAT} và giá nhà \texttt{MEDV}. Đường liền là hồi quy tuyến tính kèm khoảng tin cậy 95\%. Nguồn: tính toán từ dữ liệu dự án.}
+\label{fig:eda-rel}
+\end{figure}
+
+\section{Nhận xét ban đầu}
+
+Từ khám phá dữ liệu, có thể rút ra năm nhận xét định hướng cho phần mô hình hóa:
+
+\begin{enumerate}[leftmargin=1.2cm,itemsep=2pt]
+  \item \textbf{Biến mục tiêu lệch phải và bị chặn trần ở 50.} Phân phối không đối xứng khiến MSE nhạy với các quan sát giá cao; mô hình có thể co dự đoán về phía trung bình. Có thể cân nhắc biến đổi log cho \texttt{MEDV}, nhưng báo cáo giữ nguyên đơn vị gốc để so sánh trực tiếp với đề bài.
+  \item \textbf{\texttt{RM} và \texttt{LSTAT} là hai tín hiệu mạnh nhất.} Hai biến này giải thích phần lớn biến thiên tuyến tính của giá nhà; các đặc trưng còn lại chủ yếu bổ sung thông tin về vị trí, môi trường và thuế.
+  \item \textbf{Quan hệ có tính phi tuyến và tương tác.} Ví dụ, tác động của \texttt{RM} lên giá có thể phụ thuộc vào \texttt{LSTAT} hoặc \texttt{DIS}; cây quyết định và Random Forest có lợi thế tự nhiên trong việc học các tương tác này.
+  \item \textbf{Có đa cộng tuyến và ngoại lệ.} Các cặp biến như \texttt{RAD}--\texttt{TAX} tương quan rất cao; \texttt{CRIM} có giá trị lớn nhất 88.98 trong khi Q3 chỉ 3.68. Không nên loại bỏ ngoại lệ một cách máy móc vì chúng có thể là quan sát thật; thay vào đó cần chuẩn hóa và đánh giá bằng nhiều chỉ số.
+  \item \textbf{Cần chuẩn hóa cho MLP.} Các đặc trưng có thang đo rất khác nhau (\texttt{TAX} hàng trăm, \texttt{NOX} nhỏ hơn 1). Nếu không chuẩn hóa, gradient descent sẽ hội tụ chậm và kém ổn định. Cây quyết định không cần chuẩn hóa, nhưng để so sánh công bằng, cả bốn mô hình đều được huấn luyện trên cùng dữ liệu đã chuẩn hóa.
+\end{enumerate}

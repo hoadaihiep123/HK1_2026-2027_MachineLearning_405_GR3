@@ -1,0 +1,65 @@
+\chapter{Đánh giá và so sánh}
+
+\section{Chỉ số đánh giá}
+
+Bốn chỉ số nội tại dùng xuyên suốt: \textbf{silhouette}
+$s(i) = \frac{b(i)-a(i)}{\max\{a(i),b(i)\}}$ ($[-1,1]$, càng cao càng tốt;
+$a(i)$ là khoảng cách trung bình tới điểm cùng cụm, $b(i)$ tới cụm gần nhất
+khác); \textbf{Davies--Bouldin} (DBI, càng thấp càng tốt); \textbf{Calinski--
+Harabasz} (CH, càng cao càng tốt); \textbf{inertia} (công
+thức~\ref{eq:sse}, chỉ dùng cho K-Means với phương pháp elbow, không so sánh
+giữa các $k$). Ngoài ra dùng \textbf{ARI} ($[-1,1]$) đo mức đồng thuận giữa
+hai cách gán nhãn và \textbf{noise \%} cho DBSCAN. Quy tắc ra quyết định:
+silhouette là chỉ số chính; loại $k$ có cụm dưới 5\% dữ liệu; DBSCAN ưu tiên
+nhiễu 5--20\%; quyết định cuối cân bằng giữa chỉ số và khả năng diễn giải.
+
+\section{Bảng so sánh}
+
+\begin{table}[H]
+\centering
+\caption{So sánh cấu hình tốt nhất của bốn thuật toán (\texttt{table11\_so\_sanh\_cuoi\_cung.csv})}
+\label{tab:sosanh}
+\small
+\begin{tabular}{llccccc}
+\toprule
+Thuật toán & Cấu hình & Số cụm & Nhiễu (\%) & Silhouette & DBI & CH \\
+\midrule
+\textbf{K-Means} & $k=6$, \texttt{n\_init=10} & 6 & 0 & \textbf{0.4284} & 0.8254 & \textbf{135.10} \\
+Hierarchical & Ward, $k=6$ & 6 & 0 & 0.4201 & 0.8521 & 127.99 \\
+K-Medoids & PAM, $k=8$ & 8 & 0 & 0.4222 & \textbf{0.7885} & 126.67 \\
+DBSCAN & eps=0.5, ms=4 & 8 & 19.5 & 0.2815$^{*}$ & 0.8918 & 35.19 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize $^{*}$ chỉ tính trên 161 điểm không nhiễu --- không so sánh trực tiếp với ba dòng còn lại.}
+\end{table}
+
+\textbf{K-Means $k=6$} dẫn đầu về silhouette và CH, nhanh nhất, dễ triển
+khai (đã lưu scaler + model), 6 phân khúc có ý nghĩa kinh doanh và ổn định
+theo hạt giống. \textbf{Hierarchical Ward $k=6$} gần như ngang K-Means
+(ARI 0.8914) và có dendrogram dễ trình bày. \textbf{K-Medoids $k=8$} có DBI
+tốt nhất và medoid là khách hàng thật, đổi lại chậm hơn khi $n$ lớn.
+\textbf{DBSCAN} là công cụ khám phá (8 cụm + 19.5\% nhiễu) nhưng nhạy tham
+số và không gán nhãn được khách hàng mới.
+
+\section{Phân tích sâu}
+
+\textbf{Độ ổn định và đồng thuận.} K-Means $k=6$ chạy lại 10 hạt giống cho
+ARI trung bình 0.9923 (min 0.9876) --- gần như không đổi. Mức đồng thuận với
+K-Means giảm dần: Hierarchical 0.8914 $>$ K-Medoids 0.7084 $>$ DBSCAN 0.6046
+(trên điểm không nhiễu): cấu trúc chính của dữ liệu được cả ba thuật toán xác
+nhận, khác biệt nằm ở vùng ranh giới và điểm lẻ.
+
+\textbf{Hành vi khi tăng $k$ và ý nghĩa thực hành.} Silhouette của K-Means
+tăng tới đỉnh tại $k=6$ rồi giảm trong khi inertia luôn giảm: nếu chỉ tối
+thiểu hóa inertia, mô hình sẽ ``học thuộc'' dữ liệu bằng cách tăng $k$ vô
+hạn --- tương tự overfitting. Việc chốt $k=6$ bằng nhiều chỉ số + ràng buộc
+cụm tối thiểu 5\% + khả năng diễn giải chính là cơ chế điều hòa thực hành
+của bài toán phân cụm; cụm nhỏ nhất ở $k=6$ chiếm 10.5\% (an toàn).
+
+\textbf{Hạn chế so sánh.} Ba lưu ý: silhouette DBSCAN tính trên tập con
+không nhiễu; \texttt{medoid\_distance\_sum} khác bản chất với inertia; các
+hình scatter là phép chiếu 2D của không gian 3 chiều. Với ảnh, inertia hai
+bản cài lệch dưới 0.03\% ở mọi $k$, riêng $k=10$ chưa hội tụ trong 100 vòng
+lặp --- cần tăng \texttt{max\_iter} hoặc dùng khởi tạo k-means++.

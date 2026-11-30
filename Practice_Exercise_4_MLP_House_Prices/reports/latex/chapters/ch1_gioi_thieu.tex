@@ -1,0 +1,34 @@
+\chapter{Giới thiệu}
+
+\section{Bối cảnh và lý do thực hiện}
+
+Giá nhà là một trong những biến số kinh tế được quan tâm nhiều nhất vì nó ảnh hưởng trực tiếp đến quyết định mua bán, thế chấp, quy hoạch đô thị và chính sách an sinh. Trong thực tế, giá một căn nhà không chỉ phụ thuộc vào diện tích hay số phòng mà còn chịu tác động của vị trí, mật độ dân cư, chất lượng môi trường, thuế tài sản và nhiều yếu tố phi tuyến khác. Vì vậy, bài toán định giá nhà là một ví dụ điển hình của hồi quy có giám sát với dữ liệu bảng quy mô vừa, phù hợp để so sánh các họ mô hình khác nhau.
+
+Bộ dữ liệu \textbf{Boston Housing} được công bố bởi Harrison và Rubinfeld (1978) là một chuẩn mực kinh điển trong giảng dạy học máy. Dữ liệu gồm 506 quan sát tại các khu vực điều tra dân số quanh Boston, 13 đặc trưng đầu vào và biến mục tiêu \texttt{MEDV} --- giá trị trung vị của nhà tự sở hữu, tính bằng nghìn USD. Với kích thước nhỏ, dữ liệu vẫn đủ đa dạng để minh họa đầy đủ quy trình: khám phá, tiền xử lý, huấn luyện, đánh giá và chẩn đoán mô hình.
+
+Bài thực hành yêu cầu xây dựng một \textbf{mạng nơ-ron đa tầng (Multilayer Perceptron --- MLP)} để dự đoán giá nhà, sau đó so sánh với ba mô hình hồi quy truyền thống: \textbf{Linear Regression}, \textbf{Decision Tree} và \textbf{Random Forest}. Đây là cơ hội để trả lời câu hỏi thực nghiệm: với dữ liệu nhỏ và quan hệ phi tuyến, mô hình học sâu có thực sự vượt trội so với các baseline cổ điển hay không, và nếu không thì nguyên nhân nằm ở đâu.
+
+\section{Mục tiêu}
+
+Báo cáo hướng đến các mục tiêu sau:
+
+\begin{enumerate}[leftmargin=1.2cm,itemsep=2pt]
+  \item Thực hiện đầy đủ quy trình học có giám sát: tải dữ liệu, chia train/test, chuẩn hóa, huấn luyện và đánh giá trên tập test.
+  \item Xây dựng MLP với kiến trúc $13 \rightarrow 32 \rightarrow 16 \rightarrow 1$ bằng TensorFlow/Keras, sử dụng hàm kích hoạt ReLU cho các lớp ẩn và hàm tuyến tính cho lớp đầu ra.
+  \item Đo lường hiệu năng bằng bốn chỉ số: MSE, RMSE, MAE và $R^2$, đồng thời so sánh $R^2$ train với $R^2$ test để phát hiện overfitting hoặc underfitting.
+  \item So sánh MLP với Linear Regression, Decision Tree và Random Forest trên cùng một cách chia dữ liệu, cùng seed và cùng quy trình tiền xử lý.
+  \item Kiểm chứng độ ổn định của thứ hạng bằng 5-fold cross-validation trên toàn bộ 506 mẫu.
+  \item Phân tích sai số, độ quan trọng đặc trưng và giải thích vì sao mô hình tốt nhất vượt trội; từ đó đề xuất hướng cải thiện.
+\end{enumerate}
+
+\section{Phạm vi và công cụ sử dụng}
+
+\textbf{Phạm vi dữ liệu.} Báo cáo sử dụng đúng 506 mẫu và 13 đặc trưng gốc của Boston Housing, không bổ sung dữ liệu ngoài. Tập train chiếm 80\% (404 mẫu), tập test chiếm 20\% (102 mẫu) với \texttt{random\_state=42}. Ngoài thí nghiệm holdout, báo cáo chạy thêm 5-fold cross-validation để có ước lượng ổn định hơn.
+
+\textbf{Công cụ.} Toàn bộ thí nghiệm được viết bằng Python 3.13.17, sử dụng TensorFlow 2.21.0 và Keras cho MLP; scikit-learn 1.9.1 cho ba mô hình baseline, chia dữ liệu, chuẩn hóa và K-fold; pandas 3.0.6 và NumPy 2.5.3 cho xử lý dữ liệu; Matplotlib 3.11.2 và Seaborn 0.13.2 cho trực quan hóa. Quá trình huấn luyện chạy trên CPU, không dùng GPU. Mã nguồn được tổ chức thành package \texttt{src/} và notebook \texttt{notebooks/Practice\_Exercise\_4\_MLP\_House\_Prices.ipynb}; mọi hình, bảng, mô hình và log đều được lưu tự động trong thư mục \texttt{outputs/}.
+
+\textbf{Giới hạn phạm vi.} Báo cáo không triển khai ứng dụng web, không huấn luyện trên dữ liệu thị trường hiện đại và không thực hiện tìm kiếm siêu tham số quy mô lớn. Các hướng này được nêu ở phần kết luận.
+
+\section{Cấu trúc báo cáo}
+
+Báo cáo gồm bảy chương. \textbf{Chương 1} giới thiệu bối cảnh, mục tiêu và phạm vi. \textbf{Chương 2} mô tả nguồn dữ liệu, thống kê mô tả và các quan sát ban đầu. \textbf{Chương 3} trình bày tiền xử lý, chia tập và biện pháp chống rò rỉ dữ liệu. \textbf{Chương 4} trình bày cơ sở lý thuyết, thiết lập, quá trình huấn luyện và kết quả của từng mô hình. \textbf{Chương 5} đánh giá, so sánh và phân tích sâu sai số, độ quan trọng đặc trưng và hiện tượng overfitting. \textbf{Chương 6} trả lời trực tiếp các câu hỏi phân tích của đề bài. \textbf{Chương 7} kết luận, nêu hạn chế và hướng cải thiện. Phần cuối gồm Tài liệu tham khảo và các phụ lục về cấu trúc dự án, mã nguồn quan trọng và bảng số liệu chi tiết.

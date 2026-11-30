@@ -1,0 +1,63 @@
+\chapter{Kết luận}
+
+\section{Đối chiếu yêu cầu của đề}
+
+Đề bài không nêu câu hỏi lý thuyết riêng mà gồm các yêu cầu thực hành;
+Bảng~\ref{tab:mapping} đối chiếu từng yêu cầu với minh chứng trong báo cáo.
+
+\begin{table}[H]
+\centering
+\caption{Đối chiếu yêu cầu của đề với kết quả thực hiện}
+\label{tab:mapping}
+\small
+\begin{tabular}{p{6.2cm}p{7.4cm}}
+\toprule
+Yêu cầu của đề & Minh chứng \\
+\midrule
+Khám phá dữ liệu: missing, outliers, distributions & Bảng~\ref{tab:tongquan}, Hình~\ref{fig:phanbo} \\
+Vẽ scatter / histogram & Hình~\ref{fig:phanbo}, \ref{fig:scatter} \\
+Feature scaling cho 3 đặc trưng & Mục 3.1, \texttt{table03} \\
+Chọn thuật toán, thử tham số & Chương 4 (4 thuật toán) \\
+Đánh giá bằng silhouette & Bảng~\ref{tab:chonk}--\ref{tab:sosanh} \\
+Trực quan hóa các cụm & Hình~\ref{fig:kmeans}, \ref{fig:dendrogram}, \ref{fig:dbscan} \\
+Tự cài K-Means đúng 4 bước & \texttt{src/image\_segmentation.py}, Mục 4.4.5 \\
+So sánh với \texttt{sklearn.cluster.KMeans} & Bảng~\ref{tab:anh} (inertia lệch $<0.03\%$) \\
+Ảnh gốc vs ảnh phân đoạn cạnh nhau & Hình~\ref{fig:img_k2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ba kết luận phân tích chính: (1) thuật toán phù hợp nhất là \textbf{K-Means
+$k=6$} --- silhouette và CH cao nhất, nhanh, hồ sơ 6 phân khúc diễn giải được,
+ổn định theo hạt giống; Hierarchical Ward là lựa chọn thay thế khi cần
+dendrogram. (2) Silhouette là chỉ số chính nhưng luôn đối chiếu DBI, CH,
+elbow và ràng buộc cụm tối thiểu 5\%, nên lựa chọn $k=6$ là nhất quán. (3)
+Bản K-Means tự cài đúng bản chất thuật toán: inertia và silhouette gần trùng
+sklearn ở mọi $k$, khác biệt chỉ là tốc độ và trường hợp $k=10$ chưa hội tụ
+trong 100 vòng lặp.
+
+\section{Tóm tắt kết quả chính}
+
+Nhóm hoàn thành cả hai bài tập: phân khúc khách hàng bằng 4 thuật toán và
+phân đoạn ảnh bằng K-Means tự cài đúng 4 bước của đề. \textbf{Đề xuất:
+K-Means $k=6$} --- silhouette 0.4284, DBI 0.8254, CH 135.10, ổn định theo
+hạt giống (ARI trung bình 0.9923); 6 phân khúc được đặt tên theo tercile thu
+nhập/chi tiêu và nhóm tuổi, kèm gợi ý hành động marketing. Toàn bộ kết quả
+tái lập được qua 160 dòng nhật ký JSON (seed 42, 100\% trạng thái ok) và
+được sinh tự động bởi pipeline.
+
+\section{Hạn chế và hướng cải thiện}
+
+\begin{itemize}
+  \item Phân cụm trên 3 đặc trưng; các hình scatter chỉ là phép chiếu 2D;
+  dataset nhỏ (200 điểm) nên PAM $O(k n^2)$ sẽ chậm khi $n$ lớn.
+  \item Silhouette DBSCAN chỉ tính trên điểm không nhiễu và
+  \texttt{medoid\_distance\_sum} khác bản chất với inertia --- đã ghi caveat
+  tại từng bảng.
+  \item Bản K-Means tự cài dùng khởi tạo ngẫu nhiên: $k=10$ chạm trần
+  \texttt{max\_iter=100}; hướng cải thiện là dùng k-means++ và tăng
+  \texttt{max\_iter}.
+  \item Chưa khai thác HSV/LAB cho ảnh và chưa thử GMM (phân cụm mềm);
+  hướng phát triển thêm là phân tích RFM nếu có dữ liệu giao dịch và đóng
+  gói pipeline thành API gán nhãn khách hàng mới.
+\end{itemize}

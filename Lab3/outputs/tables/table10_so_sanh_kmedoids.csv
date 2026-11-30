@@ -1,0 +1,10 @@
+engine,k,silhouette,davies_bouldin,calinski_harabasz,medoid_distance_sum,runtime_sec
+sklearn-extra,2,0.3161,1.3072,97.9555,261.5386,0.006
+sklearn-extra,3,0.3588,1.0485,101.6624,220.7773,0.008
+sklearn-extra,4,0.4004,0.9422,124.4242,187.6055,0.014
+sklearn-extra,5,0.3667,1.0218,113.7148,172.0225,0.013
+sklearn-extra,6,0.3795,0.946,118.803,152.1039,0.021
+sklearn-extra,7,0.4137,0.7861,131.3932,138.9079,0.019
+sklearn-extra,8,0.4222,0.7885,126.6696,131.9997,0.038
+sklearn-extra,9,0.3902,0.8634,123.349,125.1468,0.049
+sklearn-extra,10,0.3805,0.8954,126.3128,119.8493,0.05

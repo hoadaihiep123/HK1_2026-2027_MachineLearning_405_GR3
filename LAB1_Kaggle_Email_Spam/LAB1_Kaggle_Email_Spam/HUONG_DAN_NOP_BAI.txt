@@ -1,0 +1,4 @@
+1. Tải Kaggle bằng src/download_kaggle.py (hoặc import_local.py).
+2. Chạy src/train.py tạo mô hình và kết quả.
+3. Điền số liệu thực vào reports/BAO_CAO_LAB1.md.
+4. Nộp toàn bộ thư mục sau khi chạy.

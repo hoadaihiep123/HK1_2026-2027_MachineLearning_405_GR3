@@ -1,0 +1,56 @@
+\chapter{Dữ liệu / Đối tượng thực hành}
+
+\section{Nguồn và mô tả}
+
+Bộ dữ liệu Mall Customer Segmentation (Kaggle) gồm 200 dòng $\times$ 5 cột:
+\texttt{CustomerID}, \texttt{Gender}, \texttt{Age},
+\texttt{Annual Income (k\$)}, \texttt{Spending Score (1-100)}; tên cột được
+chuẩn hóa thành \texttt{customer\_id}, \texttt{gender}, \texttt{age},
+\texttt{annual\_income}, \texttt{spending\_score}. Ba đặc trưng chính dùng
+phân cụm là \texttt{age}, \texttt{annual\_income}, \texttt{spending\_score};
+\texttt{gender} chỉ dùng mô tả hồ sơ và phân tích độ nhạy. Tổng quan dữ liệu
+ở Bảng~\ref{tab:tongquan} (\texttt{table01\_tong\_quan\_du\_lieu.csv}).
+Ảnh phân đoạn lấy từ Lorem Picsum (Unsplash, miễn phí), kích thước gốc
+$800\times600$, thu về $400\times300$ (120{,}000 pixel RGB, float $[0,1]$).
+
+\begin{table}[H]
+\centering
+\caption{Tổng quan bộ dữ liệu Mall Customers}
+\label{tab:tongquan}
+\begin{tabular}{lr}
+\toprule
+Thông tin & Giá trị \\
+\midrule
+Kích thước (dòng $\times$ cột) & $200 \times 5$ \\
+Giá trị thiếu / dòng trùng lặp & 0 / 0 \\
+Giới tính Nữ / Nam & 112 (56.0\%) / 88 (44.0\%) \\
+Tuổi / Thu nhập / Điểm chi tiêu (min--max) & 18--70 / 15--137 k\$ / 1--99 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Khám phá và trực quan hóa}
+
+Quá trình EDA (notebook \texttt{01\_EDA.ipynb}) cho thấy: tuổi trải rộng
+18--70, tập trung 25--40; thu nhập lệch phải nhẹ, phần lớn 40--90 k\$; điểm
+chi tiêu khá đều, hơi dày quanh 35--60 (Hình~\ref{fig:phanbo}). Về ngoại lai,
+chỉ 2 điểm thu nhập vượt ngưỡng $1.5\times$IQR và không điểm nào có
+$z>3$ (\texttt{table02\_outlier.csv}); nhóm \textbf{giữ nguyên} toàn bộ 200
+điểm, chỉ chạy phân tích độ nhạy với RobustScaler thay vì xóa ngoại lai.
+
+\hinh{fig01_phan_bo_dac_trung}{Phân bố của ba đặc trưng chính}{fig:phanbo}
+
+Hình chiếu thu nhập -- chi tiêu (Hình~\ref{fig:scatter}) cho thấy các nhóm
+tiềm năng ở bốn góc (thu nhập/chi tiêu cao--thấp), nhưng ranh giới không
+tuyến tính $\Rightarrow$ phù hợp với các thuật toán phân cụm. Tương quan
+giữa ba đặc trưng yếu ($|r| \le 0.25$; \texttt{fig06}) nên không cần giảm
+chiều trước khi phân cụm.
+
+\hinh{fig04_thu_nhap_vs_chi_tieu}{Thu nhập năm so với điểm chi tiêu}{fig:scatter}
+
+\section{Nhận xét ban đầu}
+
+Dữ liệu sạch (không thiếu, không trùng) nên không cần điền khuyết; ngoại lai
+rất ít và được giữ lại để không bóp méo cấu trúc thật; ba đặc trưng khá độc
+lập và tạo thành các nhóm có ranh giới phi tuyến --- đủ điều kiện để phân
+cụm trực tiếp sau khi chuẩn hóa.
